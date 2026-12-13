@@ -1,0 +1,66 @@
+import { eq } from 'drizzle-orm';
+import request from 'supertest';
+import { describe, expect, it } from 'vitest';
+import { events } from '../../src/db/schema.js';
+import { asAdmin, asUser, rockNight } from '../support/events.js';
+import { insertEvent } from '../support/seed-events.js';
+import { buildTestApp, now } from '../support/test-app.js';
+import { useTestDatabase } from '../support/use-test-database.js';
+
+const { db } = useTestDatabase();
+const app = buildTestApp({ db });
+
+const { totalSeats: _seats, ...details } = rockNight;
+/** A full replacement: every editable field differs from the seeded event. */
+const replacement = {
+  ...details,
+  eventCode: 'JAZZ-2',
+  name: 'Jazz Night',
+  venue: 'River Club',
+  category: 'other',
+  startsAt: '2026-07-01T18:00:00.000Z',
+  price: 10,
+};
+
+const update = (id: string, body: object) =>
+  request(app).put(`/api/events/${id}`).set(asAdmin).send(body);
+const stored = async (id: string) =>
+  (await db.select().from(events).where(eq(events.id, id)))[0]!;
+
+describe('PUT /api/events/:id', () => {
+  it('replaces the details and leaves the seats alone', async () => {
+    const { id } = await insertEvent(db, { totalSeats: 100, seatsAvailable: 60 });
+
+    const response = await update(id, { ...replacement, eventCode: 'jazz-2' });
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({
+      event: { ...replacement, id, totalSeats: 100, seatsAvailable: 60 },
+    });
+    expect(await stored(id)).toMatchObject({ priceCents: 1000, updatedAt: now });
+  });
+
+  it.each(['not-a-uuid', '00000000-0000-4000-8000-000000000000'])(
+    'answers 404 for the id %s',
+    async (id) => {
+      const response = await update(id, replacement);
+
+      expect(response.status).toBe(404);
+      expect(response.body).toEqual({
+        error: { code: 'EVENT_NOT_FOUND', message: 'Event not found' },
+      });
+    },
+  );
+
+  it.each([
+    ['anonymous callers', {}, 401],
+    ['ordinary users', asUser, 403],
+  ])('refuses %s', async (_label, headers, status) => {
+    const { id } = await insertEvent(db);
+
+    const response = await request(app).put(`/api/events/${id}`).set(headers).send(replacement);
+
+    expect(response.status).toBe(status);
+    expect((await stored(id)).name).toBe('Rock Night');
+  });
+});
