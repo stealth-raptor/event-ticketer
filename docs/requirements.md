@@ -4,7 +4,7 @@ Taken from the Incubyte assessment brief. Tick an item only when it is built and
 
 ## Platform
 
-- [ ] RESTful backend API (Node.js/TypeScript with Express)
+- [x] RESTful backend API (Node.js/TypeScript with Express)
 - [x] Persistent database (not in-memory)
 - [x] Users can register and log in
 - [x] Token-based auth (JWT) on protected endpoints
@@ -20,15 +20,15 @@ Taken from the Incubyte assessment brief. Tick an item only when it is built and
 | [x] | `GET /api/events/search` | Logged in | Search by name, venue, category, date range or price range |
 | [x] | `PUT /api/events/:id` | Admin | Update an event |
 | [x] | `DELETE /api/events/:id` | Admin | Delete an event |
-| [ ] | `POST /api/events/:id/book` | Logged in | Book tickets, body `{ "tickets": 2 }` |
+| [x] | `POST /api/events/:id/book` | Logged in | Book tickets, body `{ "tickets": 2 }` |
 | [x] | `POST /api/events/:id/add-seats` | Admin | Add seats, body `{ "seats": 50 }` |
-| [ ] | `GET /api/bookings/me` | Logged in | The user's own bookings |
-| [ ] | `POST /api/bookings/:id/cancel` | Booking owner | Cancel a booking |
+| [x] | `GET /api/bookings/me` | Logged in | The user's own bookings |
+| [x] | `POST /api/bookings/:id/cancel` | Booking owner | Cancel a booking |
 
 ## Data
 
 - [x] Event has: unique ID, event code, name, venue, category (`concert`, `conference`, `sports`, `theatre` or `other`), date and time, ticket price, seats available
-- [ ] Booking has: user, event, number of tickets, total price, booked-at date and time, status (`confirmed` or `cancelled`)
+- [x] Booking has: user, event, number of tickets, total price, booked-at date and time, status (`confirmed` or `cancelled`)
 
 ## Business rules
 
@@ -37,20 +37,20 @@ Taken from the Incubyte assessment brief. Tick an item only when it is built and
 - [x] Updating an event to an existing code is rejected with a clear error
 
 ### Booking
-- [ ] Ticket count is a whole number, at least 1
-- [ ] Ticket count does not exceed seats available
-- [ ] An invalid request returns a clear error and leaves seats unchanged
-- [ ] Past events cannot be booked
-- [ ] A successful booking decreases seats available by the ticket count
-- [ ] Every successful booking is stored as a booking record
-- [ ] Total price = ticket price at the time of booking × tickets
+- [x] Ticket count is a whole number, at least 1
+- [x] Ticket count does not exceed seats available
+- [x] An invalid request returns a clear error and leaves seats unchanged
+- [x] Past events cannot be booked
+- [x] A successful booking decreases seats available by the ticket count
+- [x] Every successful booking is stored as a booking record
+- [x] Total price = ticket price at the time of booking × tickets
 
 ### Cancellation
-- [ ] Only the user who made the booking can cancel it
-- [ ] Only before the event starts
-- [ ] Booking is marked `cancelled`
-- [ ] Its tickets return to seats available
-- [ ] A booking cannot be cancelled twice
+- [x] Only the user who made the booking can cancel it
+- [x] Only before the event starts
+- [x] Booking is marked `cancelled`
+- [x] Its tickets return to seats available
+- [x] A booking cannot be cancelled twice
 
 ## Frontend (SPA)
 
