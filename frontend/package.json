@@ -17,6 +17,7 @@
   "dependencies": {
     "@fontsource/bebas-neue": "^5.3.1",
     "@tanstack/react-query": "^5.108.7",
+    "qrcode.react": "^4.2.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router": "^7.18.7"
