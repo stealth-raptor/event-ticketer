@@ -1,5 +1,6 @@
 import express, { type Express } from 'express';
 import type { Clock } from './shared/clock.js';
+import { notFoundHandler } from './shared/errors.js';
 
 export interface AppDependencies {
   clock: Clock;
@@ -12,6 +13,8 @@ export function createApp(_deps: AppDependencies): Express {
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok' });
   });
+
+  app.use(notFoundHandler);
 
   return app;
 }
