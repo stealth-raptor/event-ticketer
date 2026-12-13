@@ -84,6 +84,17 @@ export function createEventRepository(db: Database) {
       }
     },
 
+    /** Inserts events; for a code that exists, only the start time is replaced. */
+    async upsertSchedule(rows: NewEvent[]): Promise<void> {
+      await db
+        .insert(events)
+        .values(rows)
+        .onConflictDoUpdate({
+          target: events.eventCode,
+          set: { startsAt: sql`excluded.starts_at`, updatedAt: sql`now()` },
+        });
+    },
+
     async findById(id: string): Promise<EventRecord | undefined> {
       const [event] = await db.select().from(events).where(eq(events.id, id));
       return event;

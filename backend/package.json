@@ -15,7 +15,8 @@
     "test:coverage": "vitest run --coverage",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:seed": "tsx --env-file-if-exists=.env src/scripts/seed-admin.ts"
+    "db:seed": "tsx --env-file-if-exists=.env src/scripts/seed-admin.ts",
+    "db:seed:demo": "tsx --env-file-if-exists=.env src/scripts/seed-demo.ts"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
