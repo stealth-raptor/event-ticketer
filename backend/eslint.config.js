@@ -11,7 +11,7 @@ export default defineConfig(
     languageOptions: { globals: globals.node },
     rules: {
       // A leading underscore marks a parameter that is deliberately unused.
-      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', ignoreRestSiblings: true }],
     },
   },
 );
