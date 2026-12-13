@@ -93,3 +93,26 @@ describe('POST /api/auth/register email normalisation', () => {
     expect(rows).toEqual([{ email: 'ada@example.com' }]);
   });
 });
+
+describe('POST /api/auth/register with a taken email', () => {
+  const taken = {
+    error: { code: 'EMAIL_TAKEN', message: 'An account with this email already exists' },
+  };
+
+  it('returns 409, also when only the letter case differs', async () => {
+    await register(ada);
+
+    const response = await register({ ...ada, email: 'ADA@example.com' });
+
+    expect(response.status).toBe(409);
+    expect(response.body).toEqual(taken);
+  });
+
+  it('lets exactly one of two concurrent registrations succeed', async () => {
+    const responses = await Promise.all([register(ada), register(ada)]);
+
+    expect(responses.map((response) => response.status).sort()).toEqual([201, 409]);
+    const { rowCount } = await pool.query('select 1 from users');
+    expect(rowCount).toBe(1);
+  });
+});
