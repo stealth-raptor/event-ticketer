@@ -27,8 +27,13 @@ export function createBookingRouter(
   router.post('/events/:id/hold', signedIn, async (req, res) => {
     const eventId = parseEventId(req.params.id);
     const { tickets } = validate(bookSchema, req.body);
-    const hold = await holds.create(req.user!.id, eventId, tickets);
-    res.status(201).json({ hold });
+    const { hold, created } = await holds.create(req.user!.id, eventId, tickets);
+    // 200 when the caller already holds seats for this event.
+    res.status(created ? 201 : 200).json({ hold });
+  });
+
+  router.get('/holds/me', signedIn, async (req, res) => {
+    res.json({ holds: await holds.listActive(req.user!.id) });
   });
 
   const parseHoldId = (value: unknown) => {

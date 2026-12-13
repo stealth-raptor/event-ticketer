@@ -43,6 +43,12 @@ export function createHoldService(bookings: BookingRepository, clock: Clock) {
   }
 
   return {
+    /** The holds a user can still confirm, so a page can offer to resume them. */
+    async listActive(userId: string) {
+      const now = clock.now();
+      return (await bookings.findActiveHolds(userId, now)).map((hold) => toPublicHold(hold, now));
+    },
+
     async confirm(userId: string, holdId: string) {
       return bookings.transaction(async (queries) => {
         const { event, hold, now } = await lockActiveHold(queries, userId, holdId);
@@ -72,6 +78,11 @@ export function createHoldService(bookings: BookingRepository, clock: Clock) {
 
     async create(userId: string, eventId: string, tickets: number) {
       return bookings.transaction(async (queries) => {
+        // Under the event lock, so requests arriving together cannot each make one.
+        if (!(await queries.lockEvent(eventId))) throw eventNotFound();
+        const existing = await queries.findActiveHold(userId, eventId, clock.now());
+        if (existing) return { hold: toPublicHold(existing, clock.now()), created: false };
+
         const { event, now } = await reserveSeats(queries, clock, eventId, tickets);
         const hold = await queries.insertHold({
           userId,
@@ -81,7 +92,7 @@ export function createHoldService(bookings: BookingRepository, clock: Clock) {
           expiresAt: new Date(now.getTime() + HOLD_SECONDS * 1000),
         });
         await queries.enqueueExpiry(hold.id, HOLD_SECONDS);
-        return toPublicHold(hold, now);
+        return { hold: toPublicHold(hold, now), created: true };
       });
     },
   };

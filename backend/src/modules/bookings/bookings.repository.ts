@@ -1,4 +1,4 @@
-import { desc, eq } from 'drizzle-orm';
+import { and, desc, eq, gt } from 'drizzle-orm';
 import type { Database, Transaction } from '../../db/client.js';
 import { bookings, events, seatHolds } from '../../db/schema.js';
 import type { BookingJob, JobQueue } from '../../queue/job-queue.js';
@@ -7,6 +7,10 @@ export type BookingRecord = typeof bookings.$inferSelect;
 export type NewBooking = typeof bookings.$inferInsert;
 export type HoldRecord = typeof seatHolds.$inferSelect;
 export type NewHold = typeof seatHolds.$inferInsert;
+
+/** A user's holds that are neither finished nor out of time. */
+const liveHoldsOf = (userId: string, now: Date) =>
+  and(eq(seatHolds.userId, userId), eq(seatHolds.status, 'active'), gt(seatHolds.expiresAt, now));
 
 /** The queries that may run inside one booking transaction. */
 function bookingQueries(tx: Transaction, jobs: JobQueue) {
@@ -49,6 +53,18 @@ function bookingQueries(tx: Transaction, jobs: JobQueue) {
         .update(events)
         .set({ seatsAvailable, updatedAt: now })
         .where(eq(events.id, eventId));
+    },
+
+    async findActiveHold(
+      userId: string,
+      eventId: string,
+      now: Date,
+    ): Promise<HoldRecord | undefined> {
+      const [hold] = await tx
+        .select()
+        .from(seatHolds)
+        .where(and(liveHoldsOf(userId, now), eq(seatHolds.eventId, eventId)));
+      return hold;
     },
 
     async insertHold(hold: NewHold): Promise<HoldRecord> {
@@ -94,6 +110,10 @@ export function createBookingRepository(db: Database, jobs: JobQueue) {
         .innerJoin(events, eq(bookings.eventId, events.id))
         .where(eq(bookings.userId, userId))
         .orderBy(desc(bookings.bookedAt), desc(bookings.id));
+    },
+
+    findActiveHolds(userId: string, now: Date): Promise<HoldRecord[]> {
+      return db.select().from(seatHolds).where(liveHoldsOf(userId, now));
     },
 
     /** Runs `work` in one transaction, rolled back if it throws. */
