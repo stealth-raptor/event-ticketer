@@ -2,7 +2,7 @@ import { useId, type ReactNode } from 'react';
 import { formatDateTime } from '../lib/format.js';
 import type { EventSummary } from '../lib/types.js';
 
-const notch = 'absolute -top-3 size-6 rounded-full bg-ink';
+const notch = 'absolute -top-3 size-6 rounded-full bg-ink print:hidden';
 
 /** An event shaped like a ticket: details above, a tear-off stub below. */
 export function Ticket({

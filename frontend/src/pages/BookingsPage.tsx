@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { FormError } from '../components/Field.js';
@@ -6,6 +6,7 @@ import { LoadState } from '../components/Status.js';
 import { heading, primaryButton, quietButton } from '../components/styles.js';
 import { Ticket, ticketGrid } from '../components/Ticket.js';
 import { api } from '../lib/api.js';
+import { useBookings } from '../lib/bookings.js';
 import { formatPrice } from '../lib/format.js';
 import type { Booking } from '../lib/types.js';
 import { useNow } from '../lib/useNow.js';
@@ -43,6 +44,9 @@ function BookingCard({ booking, now }: { booking: Booking; now: number }) {
               {cancelled ? 'Cancelled' : 'Confirmed'}
             </p>
           </div>
+          <Link to={`/bookings/${booking.id}/ticket`} className="font-semibold underline">
+            View ticket<span className="sr-only"> for {booking.event.name}</span>
+          </Link>
           <FormError message={cancel.error?.message} />
           {cancellable && !confirming && (
             <button type="button" className={quietButton} onClick={() => setConfirming(true)}>
@@ -76,10 +80,7 @@ function BookingCard({ booking, now }: { booking: Booking; now: number }) {
 }
 
 export function BookingsPage() {
-  const { data, error, isPending, refetch } = useQuery({
-    queryKey: ['bookings'],
-    queryFn: () => api<{ bookings: Booking[] }>('/bookings/me'),
-  });
+  const { data, error, isPending, refetch } = useBookings();
   const bookings = data?.bookings ?? [];
   const now = useNow(bookings.map((booking) => booking.event.startsAt));
 

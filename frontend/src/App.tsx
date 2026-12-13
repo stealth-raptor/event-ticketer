@@ -7,6 +7,7 @@ import { AdminPage } from './pages/AdminPage.js';
 import { AuthPage } from './pages/AuthPage.js';
 import { BookingsPage } from './pages/BookingsPage.js';
 import { EventsPage } from './pages/EventsPage.js';
+import { TicketPage } from './pages/TicketPage.js';
 
 function RequireSession() {
   return useSession() ? <Outlet /> : <Navigate to="/login" replace />;
@@ -34,6 +35,7 @@ export function App() {
         <Route element={<RequireSession />}>
           <Route path="/" element={<EventsPage />} />
           <Route path="/bookings" element={<BookingsPage />} />
+          <Route path="/bookings/:id/ticket" element={<TicketPage />} />
           <Route element={<RequireAdmin />}>
             <Route path="/admin" element={<AdminPage />} />
           </Route>

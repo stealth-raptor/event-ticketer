@@ -13,7 +13,7 @@ export function Layout() {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:bg-ink focus:p-3">
         Skip to content
       </a>
-      <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b-2 border-dashed border-paper/30 py-4">
+      <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b-2 border-dashed border-paper/30 py-4 print:hidden">
         <NavLink to="/" className="font-display text-3xl tracking-widest text-accent">
           Box Office
         </NavLink>
