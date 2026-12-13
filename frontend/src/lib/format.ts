@@ -1,9 +1,8 @@
 const rupees = new Intl.NumberFormat('en-IN', {
   style: 'currency',
   currency: 'INR',
-  // Whole amounts read better without ".00".
-  minimumFractionDigits: 0,
-  maximumFractionDigits: 2,
+  // Whole amounts read better without ".00"; paise always show two digits.
+  trailingZeroDisplay: 'stripIfInteger',
 });
 
 const dateTime = new Intl.DateTimeFormat('en-IN', {

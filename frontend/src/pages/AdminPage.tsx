@@ -70,16 +70,9 @@ function AdminCard({ event, onEdit }: { event: TicketedEvent; onEdit: () => void
         <div className="flex flex-col gap-3">
           <AddSeats event={event} />
           <FormError message={remove.error?.message} />
+          {/* The keys stop React turning Delete into "Yes, delete" under the pointer. */}
           {confirming ? (
-            <div role="group" aria-label="Confirm deletion" className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                autoFocus
-                className={`${quietButton} flex-1`}
-                onClick={() => setConfirming(false)}
-              >
-                Keep it
-              </button>
+            <div key="confirm" role="group" aria-label="Confirm deletion" className="flex gap-2">
               <button
                 type="button"
                 className={`${primaryButton} flex-1`}
@@ -88,9 +81,17 @@ function AdminCard({ event, onEdit }: { event: TicketedEvent; onEdit: () => void
               >
                 Yes, delete
               </button>
+              <button
+                type="button"
+                autoFocus
+                className={`${quietButton} flex-1`}
+                onClick={() => setConfirming(false)}
+              >
+                Keep it
+              </button>
             </div>
           ) : (
-            <div className="flex gap-2">
+            <div key="actions" className="flex gap-2">
               <button type="button" className={`${quietButton} flex-1`} onClick={onEdit}>
                 Edit<span className="sr-only"> {event.name}</span>
               </button>
