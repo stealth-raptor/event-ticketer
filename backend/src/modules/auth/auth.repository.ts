@@ -15,6 +15,16 @@ export function createUserRepository(db: Database) {
       return user;
     },
 
+    /** Returns false, changing nothing, if the email is already registered. */
+    async createAdminIfAbsent(admin: NewUser): Promise<boolean> {
+      const created = await db
+        .insert(users)
+        .values({ ...admin, role: 'admin' })
+        .onConflictDoNothing({ target: users.email })
+        .returning({ id: users.id });
+      return created.length > 0;
+    },
+
     async create(user: NewUser): Promise<UserRecord> {
       // No "does it exist?" query first: only the constraint is safe when two
       // requests race.
