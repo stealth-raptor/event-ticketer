@@ -1,4 +1,5 @@
 import type { ErrorRequestHandler, RequestHandler, Response } from 'express';
+import { AppError } from './app-error.js';
 import { describeError } from './describe-error.js';
 
 /** Writes the one error shape that every API response uses. */
@@ -22,6 +23,11 @@ export const errorHandler: ErrorRequestHandler = (error, req, res, _next) => {
   const bodyError = bodyErrors.get(error?.type);
   if (bodyError) {
     sendError(res, ...bodyError);
+    return;
+  }
+
+  if (error instanceof AppError) {
+    sendError(res, error.status, error.code, error.message);
     return;
   }
 
