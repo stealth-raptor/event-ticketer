@@ -87,7 +87,8 @@ export function createEventService(events: EventRepository, clock: Clock) {
       const created = await events.create({
         ...details,
         priceCents: toCents(price),
-        seatsAvailable: details.totalSeats,
+        // A new event has sold nothing, so the two counts start equal.
+        totalSeats: details.seatsAvailable,
       });
       return toPublicEvent(created);
     },

@@ -38,7 +38,7 @@ export const createEventSchema = z.object(
     }),
     startsAt: instant,
     price,
-    totalSeats: seatCount,
+    seatsAvailable: seatCount,
   },
   { error: bodyRequired },
 );
@@ -51,7 +51,7 @@ export type CreateEvent = z.infer<typeof createEventSchema>;
 const notEditable = z.never({ error: 'cannot be changed here; use add-seats' }).optional();
 
 export const updateEventSchema = createEventSchema
-  .omit({ totalSeats: true })
+  .omit({ seatsAvailable: true })
   .extend({ totalSeats: notEditable, seatsAvailable: notEditable });
 
 export type UpdateEvent = z.infer<typeof updateEventSchema>;
