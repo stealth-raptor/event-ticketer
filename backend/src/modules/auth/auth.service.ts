@@ -1,0 +1,31 @@
+import bcrypt from 'bcrypt';
+import type { UserRecord, UserRepository } from './auth.repository.js';
+import type { TokenService } from './token.js';
+
+export const BCRYPT_COST = 12;
+
+export interface Credentials {
+  email: string;
+  password: string;
+}
+
+export interface Registration extends Credentials {
+  name: string;
+}
+
+/** The fields of a user that may leave the server. */
+const toPublicUser = ({ id, name, email, role }: UserRecord) => ({ id, name, email, role });
+
+export function createAuthService(users: UserRepository, tokens: TokenService) {
+  const session = (user: UserRecord) => ({ user: toPublicUser(user), token: tokens.sign(user) });
+
+  return {
+    async register({ name, email, password }: Registration) {
+      const passwordHash = await bcrypt.hash(password, BCRYPT_COST);
+      // Fields are picked one by one, so a client cannot choose its role.
+      return session(await users.create({ name, email, passwordHash }));
+    },
+  };
+}
+
+export type AuthService = ReturnType<typeof createAuthService>;

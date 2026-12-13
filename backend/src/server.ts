@@ -1,6 +1,7 @@
 // Entry point: reads the environment, builds the app and starts listening.
 import { createApp } from './app.js';
 import { parseEnv, type Env } from './config/env.js';
+import { createDatabase } from './db/client.js';
 import { systemClock } from './shared/clock.js';
 
 function loadEnv(): Env {
@@ -15,7 +16,10 @@ function loadEnv(): Env {
 
 const env = loadEnv();
 
-createApp({ clock: systemClock }).listen(env.PORT, (error) => {
+const { db } = createDatabase(env.DATABASE_URL);
+const app = createApp({ clock: systemClock, db, jwtSecret: env.JWT_SECRET });
+
+app.listen(env.PORT, (error) => {
   if (error) throw error;
   console.log(`API listening on port ${env.PORT}`);
 });
