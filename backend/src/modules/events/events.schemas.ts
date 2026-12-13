@@ -45,6 +45,13 @@ export const createEventSchema = z.object(
 
 export type CreateEvent = z.infer<typeof createEventSchema>;
 
+// A full replacement of everything except the seats.
+export const updateEventSchema = createEventSchema.omit({ totalSeats: true });
+
+export type UpdateEvent = z.infer<typeof updateEventSchema>;
+
+export const eventIdSchema = z.uuid();
+
 // HTML forms send empty fields, which mean "no filter".
 const filter = <T extends z.ZodType>(schema: T) =>
   z.preprocess((value) => (value === '' ? undefined : value), schema.optional());

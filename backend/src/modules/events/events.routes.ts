@@ -2,8 +2,20 @@ import { Router } from 'express';
 import { validate } from '../../shared/validate.js';
 import { authenticate, requireAdmin } from '../auth/auth.middleware.js';
 import type { TokenService } from '../auth/token.js';
-import { createEventSchema, searchSchema } from './events.schemas.js';
-import type { EventService } from './events.service.js';
+import {
+  createEventSchema,
+  eventIdSchema,
+  searchSchema,
+  updateEventSchema,
+} from './events.schemas.js';
+import { eventNotFound, type EventService } from './events.service.js';
+
+/** An id that cannot exist is simply not found, and never reaches the database. */
+function eventId(raw: unknown): string {
+  const result = eventIdSchema.safeParse(raw);
+  if (!result.success) throw eventNotFound();
+  return result.data;
+}
 
 export function createEventRouter(events: EventService, tokens: TokenService): Router {
   const router = Router();
@@ -20,6 +32,12 @@ export function createEventRouter(events: EventService, tokens: TokenService): R
   router.post('/', requireAdmin, async (req, res) => {
     const event = await events.create(validate(createEventSchema, req.body));
     res.status(201).json({ event });
+  });
+
+  router.put('/:id', requireAdmin, async (req, res) => {
+    const id = eventId(req.params.id);
+    const event = await events.update(id, validate(updateEventSchema, req.body));
+    res.json({ event });
   });
 
   return router;

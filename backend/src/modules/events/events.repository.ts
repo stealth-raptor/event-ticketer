@@ -38,6 +38,11 @@ async function rejectTakenCode<T>(write: PromiseLike<T>): Promise<T> {
 /** The only place that queries the events table for event management. */
 export function createEventRepository(db: Database) {
   return {
+    async update(id: string, changes: Partial<NewEvent>): Promise<EventRecord | undefined> {
+      const [updated] = await db.update(events).set(changes).where(eq(events.id, id)).returning();
+      return updated;
+    },
+
     /** Events matching every given filter, soonest first. */
     async find(filters: EventFilters): Promise<EventRecord[]> {
       const { startsAfter, from, to, name, venue, category } = filters;

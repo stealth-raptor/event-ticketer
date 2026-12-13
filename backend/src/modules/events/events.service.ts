@@ -2,7 +2,7 @@ import type { Clock } from '../../shared/clock.js';
 import { AppError } from '../../shared/app-error.js';
 import { MAX_PRICE_CENTS } from './events.limits.js';
 import type { EventRecord, EventRepository } from './events.repository.js';
-import type { CreateEvent, SearchEvents } from './events.schemas.js';
+import type { CreateEvent, SearchEvents, UpdateEvent } from './events.schemas.js';
 
 // The API speaks decimal prices; the database holds integer cents.
 const toCents = (price: number) => Math.round(price * 100);
@@ -17,6 +17,8 @@ const toPublicEvent = ({ priceCents, createdAt: _c, updatedAt: _u, ...event }: E
   price: priceCents / 100,
 });
 
+export const eventNotFound = () => new AppError(404, 'EVENT_NOT_FOUND', 'Event not found');
+
 export function createEventService(events: EventRepository, clock: Clock) {
   // An event has started once its start time is reached.
   function requireFuture(startsAt: Date) {
@@ -26,6 +28,16 @@ export function createEventService(events: EventRepository, clock: Clock) {
   }
 
   return {
+    async update(id: string, { price, ...details }: UpdateEvent) {
+      const updated = await events.update(id, {
+        ...details,
+        priceCents: toCents(price),
+        updatedAt: clock.now(),
+      });
+      if (!updated) throw eventNotFound();
+      return toPublicEvent(updated);
+    },
+
     async listUpcoming() {
       return (await events.find({ startsAfter: clock.now() })).map(toPublicEvent);
     },
