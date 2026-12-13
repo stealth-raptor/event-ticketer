@@ -1,0 +1,48 @@
+import { AppError } from '../../shared/app-error.js';
+import type { Clock } from '../../shared/clock.js';
+import { eventNotFound } from '../events/events.service.js';
+import type { BookingRecord, BookingRepository } from './bookings.repository.js';
+
+const toPublicBooking = (booking: BookingRecord) => ({
+  id: booking.id,
+  eventId: booking.eventId,
+  tickets: booking.tickets,
+  unitPrice: booking.unitPriceCents / 100,
+  totalPrice: booking.totalPriceCents / 100,
+  status: booking.status,
+  bookedAt: booking.bookedAt,
+  cancelledAt: booking.cancelledAt,
+});
+
+export function createBookingService(bookings: BookingRepository, clock: Clock) {
+  return {
+    async book(userId: string, eventId: string, tickets: number) {
+      return bookings.transaction(async (queries) => {
+        const event = await queries.findEvent(eventId);
+        if (!event) throw eventNotFound();
+
+        const now = clock.now();
+        if (event.startsAt <= now) {
+          throw new AppError(409, 'EVENT_STARTED', 'This event has already started');
+        }
+        if (tickets > event.seatsAvailable) {
+          throw new AppError(409, 'INSUFFICIENT_SEATS', 'Not enough seats available');
+        }
+
+        await queries.setSeatsAvailable(eventId, event.seatsAvailable - tickets, now);
+        const booking = await queries.insertBooking({
+          userId,
+          eventId,
+          tickets,
+          // Copied now, so later price changes do not alter what was paid.
+          unitPriceCents: event.priceCents,
+          totalPriceCents: event.priceCents * tickets,
+          bookedAt: now,
+        });
+        return toPublicBooking(booking);
+      });
+    },
+  };
+}
+
+export type BookingService = ReturnType<typeof createBookingService>;

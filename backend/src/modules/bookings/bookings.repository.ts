@@ -1,0 +1,42 @@
+import { eq } from 'drizzle-orm';
+import type { Database } from '../../db/client.js';
+import { bookings, events } from '../../db/schema.js';
+
+type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
+export type BookingRecord = typeof bookings.$inferSelect;
+export type NewBooking = typeof bookings.$inferInsert;
+
+/** The queries that may run inside one booking transaction. */
+function bookingQueries(tx: Transaction) {
+  return {
+    async findEvent(id: string) {
+      const [event] = await tx.select().from(events).where(eq(events.id, id));
+      return event;
+    },
+
+    async setSeatsAvailable(eventId: string, seatsAvailable: number, now: Date): Promise<void> {
+      await tx
+        .update(events)
+        .set({ seatsAvailable, updatedAt: now })
+        .where(eq(events.id, eventId));
+    },
+
+    async insertBooking(booking: NewBooking): Promise<BookingRecord> {
+      const [created] = await tx.insert(bookings).values(booking).returning();
+      return created!;
+    },
+  };
+}
+
+export type BookingQueries = ReturnType<typeof bookingQueries>;
+
+export function createBookingRepository(db: Database) {
+  return {
+    /** Runs `work` in one transaction, rolled back if it throws. */
+    transaction<T>(work: (queries: BookingQueries) => Promise<T>): Promise<T> {
+      return db.transaction((tx) => work(bookingQueries(tx)));
+    },
+  };
+}
+
+export type BookingRepository = ReturnType<typeof createBookingRepository>;

@@ -1,5 +1,8 @@
 import express, { type Express } from 'express';
 import type { Database } from './db/client.js';
+import { createBookingRepository } from './modules/bookings/bookings.repository.js';
+import { createBookingRouter } from './modules/bookings/bookings.routes.js';
+import { createBookingService } from './modules/bookings/bookings.service.js';
 import { createUserRepository } from './modules/auth/auth.repository.js';
 import { createAuthRouter } from './modules/auth/auth.routes.js';
 import { createAuthService } from './modules/auth/auth.service.js';
@@ -22,6 +25,7 @@ export function createApp({ clock, db, jwtSecret }: AppDependencies): Express {
   const tokens = createTokenService(jwtSecret, clock);
   const auth = createAuthService(createUserRepository(db), tokens);
   const events = createEventService(createEventRepository(db), clock);
+  const bookings = createBookingService(createBookingRepository(db), clock);
 
   app.use(express.json());
 
@@ -30,6 +34,7 @@ export function createApp({ clock, db, jwtSecret }: AppDependencies): Express {
   });
   app.use('/api/auth', createAuthRouter(auth));
   app.use('/api/events', createEventRouter(events, tokens));
+  app.use('/api', createBookingRouter(bookings, tokens));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

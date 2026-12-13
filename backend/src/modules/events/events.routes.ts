@@ -5,18 +5,11 @@ import type { TokenService } from '../auth/token.js';
 import {
   addSeatsSchema,
   createEventSchema,
-  eventIdSchema,
   searchSchema,
   updateEventSchema,
 } from './events.schemas.js';
-import { eventNotFound, type EventService } from './events.service.js';
-
-/** An id that cannot exist is simply not found, and never reaches the database. */
-function eventId(raw: unknown): string {
-  const result = eventIdSchema.safeParse(raw);
-  if (!result.success) throw eventNotFound();
-  return result.data;
-}
+import { parseEventId } from './events.params.js';
+import type { EventService } from './events.service.js';
 
 export function createEventRouter(events: EventService, tokens: TokenService): Router {
   const router = Router();
@@ -36,19 +29,19 @@ export function createEventRouter(events: EventService, tokens: TokenService): R
   });
 
   router.put('/:id', requireAdmin, async (req, res) => {
-    const id = eventId(req.params.id);
+    const id = parseEventId(req.params.id);
     const event = await events.update(id, validate(updateEventSchema, req.body));
     res.json({ event });
   });
 
   router.post('/:id/add-seats', requireAdmin, async (req, res) => {
-    const id = eventId(req.params.id);
+    const id = parseEventId(req.params.id);
     const { seats } = validate(addSeatsSchema, req.body);
     res.json({ event: await events.addSeats(id, seats) });
   });
 
   router.delete('/:id', requireAdmin, async (req, res) => {
-    await events.delete(eventId(req.params.id));
+    await events.delete(parseEventId(req.params.id));
     res.status(204).end();
   });
 
