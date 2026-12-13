@@ -6,15 +6,15 @@ Taken from the Incubyte assessment brief. Tick an item only when it is built and
 
 - [ ] RESTful backend API (Node.js/TypeScript with Express)
 - [ ] Persistent database (not in-memory)
-- [ ] Users can register and log in
+- [x] Users can register and log in
 - [ ] Token-based auth (JWT) on protected endpoints
 
 ## Endpoints
 
 | Done | Method and path | Access | Purpose |
 |------|-----------------|--------|---------|
-| [ ] | `POST /api/auth/register` | Public | Register |
-| [ ] | `POST /api/auth/login` | Public | Log in |
+| [x] | `POST /api/auth/register` | Public | Register |
+| [x] | `POST /api/auth/login` | Public | Log in |
 | [ ] | `POST /api/events` | Admin | Add an event |
 | [ ] | `GET /api/events` | Logged in | List all upcoming events |
 | [ ] | `GET /api/events/search` | Logged in | Search by name, venue, category, date range or price range |
