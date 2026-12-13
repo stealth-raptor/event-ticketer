@@ -1,7 +1,8 @@
 import { and, asc, eq, gt, gte, ilike, lte, sql } from 'drizzle-orm';
 import type { Database } from '../../db/client.js';
-import { events } from '../../db/schema.js';
+import { events, seatHolds } from '../../db/schema.js';
 import { AppError } from '../../shared/app-error.js';
+import type { Clock } from '../../shared/clock.js';
 import { isForeignKeyViolation, isUniqueViolation } from '../../shared/db-errors.js';
 import { MAX_TOTAL_SEATS } from './events.limits.js';
 
@@ -64,14 +65,36 @@ export function createEventRepository(db: Database) {
     },
 
     /** Returns false if there was no such event. */
-    async delete(id: string): Promise<boolean> {
-      // The foreign key, not an earlier query, decides: a booking could be made
-      // between a check and the delete.
+    async delete(id: string, clock: Clock): Promise<boolean> {
       try {
-        const deleted = await db.delete(events).where(eq(events.id, id)).returning({
-          id: events.id,
+        return await db.transaction(async (tx) => {
+          // Holds are made under this lock, so none can appear after the check.
+          const [event] = await tx
+            .select({ id: events.id })
+            .from(events)
+            .where(eq(events.id, id))
+            .for('update');
+          if (!event) return false;
+
+          const [held] = await tx
+            .select({ id: seatHolds.id })
+            .from(seatHolds)
+            .where(
+              and(
+                eq(seatHolds.eventId, id),
+                eq(seatHolds.status, 'active'),
+                gt(seatHolds.expiresAt, clock.now()),
+              ),
+            )
+            .limit(1);
+          if (held) {
+            throw new AppError(409, 'EVENT_HAS_HOLDS', 'Someone is booking seats for this event');
+          }
+
+          // For bookings the foreign key decides. Finished holds go with the event.
+          await tx.delete(events).where(eq(events.id, id));
+          return true;
         });
-        return deleted.length > 0;
       } catch (error) {
         if (isForeignKeyViolation(error, 'bookings_event_id_events_id_fk')) {
           throw new AppError(
