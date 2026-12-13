@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseEnv } from '../../src/config/env.js';
 
@@ -14,6 +15,14 @@ describe('parseEnv', () => {
 
   it('defaults PORT to 3000 when it is not set', () => {
     expect(parseEnv({ ...validEnv, PORT: undefined }).PORT).toBe(3000);
+  });
+
+  // It is public, so anyone could sign an admin token with it.
+  it('rejects the JWT_SECRET left as copied from .env.example', () => {
+    const example = readFileSync(new URL('../../.env.example', import.meta.url), 'utf8');
+    const published = /^JWT_SECRET=(.*)$/m.exec(example)![1]!.trim();
+
+    expect(() => parseEnv({ ...validEnv, JWT_SECRET: published })).toThrow(/JWT_SECRET/);
   });
 
   it.each(['DATABASE_URL', 'JWT_SECRET'])('names %s when it is missing', (name) => {
