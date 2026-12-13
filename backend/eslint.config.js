@@ -7,5 +7,11 @@ export default defineConfig(
   globalIgnores(['dist', 'coverage', 'drizzle']),
   js.configs.recommended,
   tseslint.configs.recommended,
-  { languageOptions: { globals: globals.node } },
+  {
+    languageOptions: { globals: globals.node },
+    rules: {
+      // A leading underscore marks a parameter that is deliberately unused.
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+    },
+  },
 );
