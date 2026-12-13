@@ -18,7 +18,9 @@ export function createBookingService(bookings: BookingRepository, clock: Clock) 
   return {
     async book(userId: string, eventId: string, tickets: number) {
       return bookings.transaction(async (queries) => {
-        const event = await queries.findEvent(eventId);
+        // Lock first. The seats and the clock are only meaningful after it: the
+        // wait may have outlasted the last seat, or the start of the event.
+        const event = await queries.lockEvent(eventId);
         if (!event) throw eventNotFound();
 
         const now = clock.now();

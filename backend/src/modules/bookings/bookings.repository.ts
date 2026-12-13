@@ -9,8 +9,12 @@ export type NewBooking = typeof bookings.$inferInsert;
 /** The queries that may run inside one booking transaction. */
 function bookingQueries(tx: Transaction) {
   return {
-    async findEvent(id: string) {
-      const [event] = await tx.select().from(events).where(eq(events.id, id));
+    /**
+     * SELECT ... FOR UPDATE: waits for other holders of this event, then returns
+     * the row as they left it. The lock lasts until the transaction ends.
+     */
+    async lockEvent(id: string) {
+      const [event] = await tx.select().from(events).where(eq(events.id, id)).for('update');
       return event;
     },
 
