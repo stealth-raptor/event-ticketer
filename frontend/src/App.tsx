@@ -3,12 +3,18 @@ import { useEffect } from 'react';
 import { Navigate, Outlet, Route, Routes } from 'react-router';
 import { Layout } from './components/Layout.js';
 import { useSession } from './lib/session.js';
+import { AdminPage } from './pages/AdminPage.js';
 import { AuthPage } from './pages/AuthPage.js';
 import { BookingsPage } from './pages/BookingsPage.js';
 import { EventsPage } from './pages/EventsPage.js';
 
 function RequireSession() {
   return useSession() ? <Outlet /> : <Navigate to="/login" replace />;
+}
+
+// Only hides the page: the API itself refuses writes from ordinary users.
+function RequireAdmin() {
+  return useSession()?.user.role === 'admin' ? <Outlet /> : <Navigate to="/" replace />;
 }
 
 export function App() {
@@ -28,6 +34,9 @@ export function App() {
         <Route element={<RequireSession />}>
           <Route path="/" element={<EventsPage />} />
           <Route path="/bookings" element={<BookingsPage />} />
+          <Route element={<RequireAdmin />}>
+            <Route path="/admin" element={<AdminPage />} />
+          </Route>
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
