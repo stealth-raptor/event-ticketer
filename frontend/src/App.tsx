@@ -4,6 +4,7 @@ import { Navigate, Outlet, Route, Routes } from 'react-router';
 import { Layout } from './components/Layout.js';
 import { useSession } from './lib/session.js';
 import { AuthPage } from './pages/AuthPage.js';
+import { BookingsPage } from './pages/BookingsPage.js';
 import { EventsPage } from './pages/EventsPage.js';
 
 function RequireSession() {
@@ -26,6 +27,7 @@ export function App() {
         <Route path="/register" element={<AuthPage key="register" mode="register" />} />
         <Route element={<RequireSession />}>
           <Route path="/" element={<EventsPage />} />
+          <Route path="/bookings" element={<BookingsPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

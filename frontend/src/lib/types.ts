@@ -28,3 +28,15 @@ export interface TicketedEvent extends EventSummary {
   totalSeats: number;
   seatsAvailable: number;
 }
+
+export interface Booking {
+  id: string;
+  eventId: string;
+  tickets: number;
+  unitPrice: number;
+  totalPrice: number;
+  status: 'confirmed' | 'cancelled';
+  bookedAt: string;
+  cancelledAt: string | null;
+  event: EventSummary;
+}
