@@ -153,10 +153,14 @@ describe('/book and holds on one event', { timeout: 90_000 }, () => {
   it('never sells or holds more seats than there are', async () => {
     await db.update(events).set({ totalSeats: 5, seatsAvailable: 5 }).where(eq(events.id, eventId));
 
+    // A user can have one hold per event, so every request is someone else's.
+    const users = await Promise.all(
+      Array.from({ length: 20 }, (_, index) => insertUser(db, `buyer${index}@example.com`)),
+    );
     // Alternating, so both kinds are in the queue for the lock together.
     const responses = await Promise.all(
-      Array.from({ length: 20 }, (_, index) =>
-        post(`/events/${eventId}/${index % 2 ? 'book' : 'hold'}`).send({ tickets: 1 }),
+      users.map((user, index) =>
+        post(`/events/${eventId}/${index % 2 ? 'book' : 'hold'}`, user).send({ tickets: 1 }),
       ),
     );
 
@@ -167,8 +171,10 @@ describe('/book and holds on one event', { timeout: 90_000 }, () => {
     expect(before.available).toBe(0);
     expect(before.sold + before.held).toBe(5);
 
-    const holds = won.flatMap((response) => (response.body.hold ? [response.body.hold.id] : []));
-    const confirmed = await Promise.all(holds.map((id) => confirm(id)));
+    const holds = responses.flatMap((response, index) =>
+      response.body.hold ? [{ id: response.body.hold.id as string, user: users[index]! }] : [],
+    );
+    const confirmed = await Promise.all(holds.map(({ id, user }) => confirm(id, user)));
 
     expect(confirmed.map((response) => response.status)).toEqual(holds.map(() => 201));
     expect(await seats()).toEqual({ available: 0, sold: 5, held: 0 });
