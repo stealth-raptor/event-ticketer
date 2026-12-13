@@ -10,11 +10,12 @@ function startServer(env: Record<string, string>) {
     cwd: backendRoot,
     env,
     encoding: 'utf8',
-    timeout: 10_000,
+    timeout: 20_000,
   });
 }
 
-describe('server startup', () => {
+// Starting a real Node process can take longer than Vitest's 5s default.
+describe('server startup', { timeout: 30_000 }, () => {
   it('exits with a one-line message naming the bad variable, without its value', () => {
     const result = startServer({
       DATABASE_URL: 'postgresql://user:hunter2@localhost:5432/tickets',
