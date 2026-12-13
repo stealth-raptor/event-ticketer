@@ -9,6 +9,10 @@ export function createEventRouter(events: EventService, tokens: TokenService): R
   const router = Router();
   router.use(authenticate(tokens));
 
+  router.get('/', async (_req, res) => {
+    res.json({ events: await events.listUpcoming() });
+  });
+
   router.post('/', requireAdmin, async (req, res) => {
     const event = await events.create(validate(createEventSchema, req.body));
     res.status(201).json({ event });

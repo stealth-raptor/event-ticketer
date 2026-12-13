@@ -1,3 +1,4 @@
+import { asc, gt } from 'drizzle-orm';
 import type { Database } from '../../db/client.js';
 import { events } from '../../db/schema.js';
 import { AppError } from '../../shared/app-error.js';
@@ -21,6 +22,14 @@ async function rejectTakenCode<T>(write: PromiseLike<T>): Promise<T> {
 /** The only place that queries the events table for event management. */
 export function createEventRepository(db: Database) {
   return {
+    async findStartingAfter(time: Date): Promise<EventRecord[]> {
+      return db
+        .select()
+        .from(events)
+        .where(gt(events.startsAt, time))
+        .orderBy(asc(events.startsAt), asc(events.id));
+    },
+
     async create(event: NewEvent): Promise<EventRecord> {
       const [created] = await rejectTakenCode(db.insert(events).values(event).returning());
       return created!;

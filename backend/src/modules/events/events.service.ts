@@ -20,6 +20,10 @@ export function createEventService(events: EventRepository, clock: Clock) {
   }
 
   return {
+    async listUpcoming() {
+      return (await events.findStartingAfter(clock.now())).map(toPublicEvent);
+    },
+
     async create({ price, ...details }: CreateEvent) {
       requireFuture(details.startsAt);
       const created = await events.create({
