@@ -3,6 +3,7 @@ import { validate } from '../../shared/validate.js';
 import { authenticate, requireAdmin } from '../auth/auth.middleware.js';
 import type { TokenService } from '../auth/token.js';
 import {
+  addSeatsSchema,
   createEventSchema,
   eventIdSchema,
   searchSchema,
@@ -38,6 +39,12 @@ export function createEventRouter(events: EventService, tokens: TokenService): R
     const id = eventId(req.params.id);
     const event = await events.update(id, validate(updateEventSchema, req.body));
     res.json({ event });
+  });
+
+  router.post('/:id/add-seats', requireAdmin, async (req, res) => {
+    const id = eventId(req.params.id);
+    const { seats } = validate(addSeatsSchema, req.body);
+    res.json({ event: await events.addSeats(id, seats) });
   });
 
   return router;

@@ -1,6 +1,6 @@
 import type { Clock } from '../../shared/clock.js';
 import { AppError } from '../../shared/app-error.js';
-import { MAX_PRICE_CENTS } from './events.limits.js';
+import { MAX_PRICE_CENTS, MAX_TOTAL_SEATS } from './events.limits.js';
 import type { EventRecord, EventRepository } from './events.repository.js';
 import type { CreateEvent, SearchEvents, UpdateEvent } from './events.schemas.js';
 
@@ -27,14 +27,30 @@ export function createEventService(events: EventRepository, clock: Clock) {
     }
   }
 
+  const eventStarted = () =>
+    new AppError(409, 'EVENT_STARTED', 'This event has already started');
+
   /** Explains why a write on an upcoming event matched no row. */
   async function whyNotWritable(id: string): Promise<AppError> {
-    return (await events.findById(id))
-      ? new AppError(409, 'EVENT_STARTED', 'This event has already started')
-      : eventNotFound();
+    return (await events.findById(id)) ? eventStarted() : eventNotFound();
   }
 
   return {
+    async addSeats(id: string, seats: number) {
+      const updated = await events.addSeats(id, seats, clock.now());
+      if (updated) return toPublicEvent(updated);
+
+      // Nothing matched: find out which condition failed.
+      const event = await events.findById(id);
+      if (!event) throw eventNotFound();
+      if (event.startsAt <= clock.now()) throw eventStarted();
+      throw new AppError(
+        400,
+        'VALIDATION_ERROR',
+        `seats would take the event over ${MAX_TOTAL_SEATS} seats`,
+      );
+    },
+
     async update(id: string, input: UpdateEvent) {
       // The seat fields exist only so validation can refuse them.
       const { price, totalSeats, seatsAvailable, ...details } = input;

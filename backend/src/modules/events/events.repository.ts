@@ -1,8 +1,9 @@
-import { and, asc, eq, gt, gte, ilike, lte } from 'drizzle-orm';
+import { and, asc, eq, gt, gte, ilike, lte, sql } from 'drizzle-orm';
 import type { Database } from '../../db/client.js';
 import { events } from '../../db/schema.js';
 import { AppError } from '../../shared/app-error.js';
 import { isUniqueViolation } from '../../shared/db-errors.js';
+import { MAX_TOTAL_SEATS } from './events.limits.js';
 
 export type EventRecord = typeof events.$inferSelect;
 export type NewEvent = typeof events.$inferInsert;
@@ -38,6 +39,30 @@ async function rejectTakenCode<T>(write: PromiseLike<T>): Promise<T> {
 /** The only place that queries the events table for event management. */
 export function createEventRepository(db: Database) {
   return {
+    /**
+     * Grows both seat counts in one statement, so parallel calls and bookings
+     * cannot overwrite each other. Returns undefined, changing nothing, if the
+     * event is missing, has started, or would exceed the cap.
+     */
+    async addSeats(id: string, seats: number, now: Date): Promise<EventRecord | undefined> {
+      const [updated] = await db
+        .update(events)
+        .set({
+          totalSeats: sql`${events.totalSeats} + ${seats}`,
+          seatsAvailable: sql`${events.seatsAvailable} + ${seats}`,
+          updatedAt: now,
+        })
+        .where(
+          and(
+            eq(events.id, id),
+            gt(events.startsAt, now),
+            lte(events.totalSeats, MAX_TOTAL_SEATS - seats),
+          ),
+        )
+        .returning();
+      return updated;
+    },
+
     async findById(id: string): Promise<EventRecord | undefined> {
       const [event] = await db.select().from(events).where(eq(events.id, id));
       return event;

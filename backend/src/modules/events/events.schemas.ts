@@ -58,6 +58,8 @@ export type UpdateEvent = z.infer<typeof updateEventSchema>;
 
 export const eventIdSchema = z.uuid();
 
+export const addSeatsSchema = z.object({ seats: seatCount }, { error: bodyRequired });
+
 // HTML forms send empty fields, which mean "no filter".
 const filter = <T extends z.ZodType>(schema: T) =>
   z.preprocess((value) => (value === '' ? undefined : value), schema.optional());
