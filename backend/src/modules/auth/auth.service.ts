@@ -4,6 +4,9 @@ import type { UserRecord, UserRepository } from './auth.repository.js';
 import type { TokenService } from './token.js';
 
 export const BCRYPT_COST = 12;
+// Hash of a random string at BCRYPT_COST, compared against when no user exists
+// so that both failures take the same time.
+const DUMMY_HASH = '$2b$12$vvBlxd/Tfkd7AcsCbS34x.SXBvzLLZEVuBw/xnb/bIrsmYU/Xn/6i';
 
 export interface Credentials {
   email: string;
@@ -30,7 +33,8 @@ export function createAuthService(users: UserRepository, tokens: TokenService) {
     async login({ email, password }: Credentials) {
       const user = await users.findByEmail(email);
       // One answer for both failures, so it does not reveal who has an account.
-      if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
+      const matches = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH);
+      if (!user || !matches) {
         throw new AppError(401, 'INVALID_CREDENTIALS', 'Invalid email or password');
       }
       return session(user);
