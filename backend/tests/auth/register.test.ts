@@ -55,3 +55,30 @@ describe('POST /api/auth/register', () => {
     expect(rows).toEqual([{ role: 'user' }]);
   });
 });
+
+describe('POST /api/auth/register validation', () => {
+  it.each([
+    ['a missing name', { name: undefined }, 'name'],
+    ['a blank name', { name: '   ' }, 'name'],
+    ['a malformed email', { email: 'not-an-email' }, 'email'],
+    ['a short password', { password: '1234567' }, 'password'],
+    // bcrypt silently ignores everything after 72 bytes.
+    ['a password over 72 bytes', { password: 'é'.repeat(37) }, 'password'],
+    ['a password that is not text', { password: 12345678 }, 'password'],
+  ])('rejects %s with 400', async (_label, overrides, field) => {
+    const response = await register({ ...ada, ...overrides });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe('VALIDATION_ERROR');
+    expect(response.body.error.message).toContain(field);
+    const { rowCount } = await pool.query('select 1 from users');
+    expect(rowCount).toBe(0);
+  });
+
+  it('rejects a request without a body with 400', async () => {
+    const response = await request(app).post('/api/auth/register');
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe('VALIDATION_ERROR');
+  });
+});
