@@ -1,6 +1,6 @@
 import express, { type Express } from 'express';
 import type { Clock } from './shared/clock.js';
-import { notFoundHandler } from './shared/errors.js';
+import { errorHandler, notFoundHandler } from './shared/errors.js';
 
 export interface AppDependencies {
   clock: Clock;
@@ -15,6 +15,7 @@ export function createApp(_deps: AppDependencies): Express {
   });
 
   app.use(notFoundHandler);
+  app.use(errorHandler);
 
   return app;
 }
