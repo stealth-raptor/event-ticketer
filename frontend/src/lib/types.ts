@@ -40,3 +40,13 @@ export interface Booking {
   cancelledAt: string | null;
   event: EventSummary;
 }
+
+export interface Hold {
+  id: string;
+  eventId: string;
+  tickets: number;
+  unitPrice: number;
+  totalPrice: number;
+  expiresAt: string;
+  expiresInSeconds: number;
+}

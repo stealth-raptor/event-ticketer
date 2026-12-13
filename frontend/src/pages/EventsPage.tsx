@@ -4,6 +4,7 @@ import { LoadState } from '../components/Status.js';
 import { heading } from '../components/styles.js';
 import { ticketGrid } from '../components/Ticket.js';
 import { api, ApiError } from '../lib/api.js';
+import { useHolds } from '../lib/holds.js';
 import { formErrors } from '../lib/formErrors.js';
 import type { TicketedEvent } from '../lib/types.js';
 import { useNow } from '../lib/useNow.js';
@@ -23,7 +24,13 @@ export function EventsPage() {
   // The event being booked, kept in case a refetch drops it from the list.
   const [selected, setSelected] = useState<TicketedEvent | null>(null);
   const booking = events.find((event) => event.id === selected?.id) ?? selected;
-  const now = useNow([...events, ...(booking ? [booking] : [])].map((event) => event.startsAt));
+  const holds = useHolds().data ?? [];
+  const now = useNow([
+    ...[...events, ...(booking ? [booking] : [])].map((event) => event.startsAt),
+    ...holds.map((hold) => new Date(hold.deadline).toISOString()),
+  ]);
+  const holdFor = (eventId: string) =>
+    holds.find((hold) => hold.eventId === eventId && hold.deadline > now);
 
   // A rejected filter is shown in the form; anything else is a loading problem.
   const badFilter = error instanceof ApiError && error.status === 400 ? error : null;
@@ -45,10 +52,24 @@ export function EventsPage() {
       )}
       <div className={ticketGrid}>
         {events.map((event) => (
-          <EventCard key={event.id} event={event} now={now} onBook={() => setSelected(event)} />
+          <EventCard
+            key={event.id}
+            event={event}
+            now={now}
+            held={holdFor(event.id)?.tickets}
+            onBook={() => setSelected(event)}
+          />
         ))}
       </div>
-      {booking && <BookDialog event={booking} now={now} onClose={() => setSelected(null)} />}
+      {booking && (
+        <BookDialog
+          key={booking.id}
+          event={booking}
+          now={now}
+          resumed={holdFor(booking.id)}
+          onClose={() => setSelected(null)}
+        />
+      )}
     </>
   );
 }

@@ -6,15 +6,19 @@ import type { TicketedEvent } from '../lib/types.js';
 export function EventCard({
   event,
   now,
+  held,
   onBook,
 }: {
   event: TicketedEvent;
   now: number;
+  /** Seats this user is holding and has not yet confirmed. */
+  held?: number | undefined;
   onBook: () => void;
 }) {
   const started = Date.parse(event.startsAt) <= now;
   const soldOut = event.seatsAvailable === 0;
-  const label = started ? 'Started' : soldOut ? 'Sold out' : 'Book';
+  // A holder can return even when their seats were the last ones.
+  const label = started ? 'Started' : held ? 'Resume' : soldOut ? 'Sold out' : 'Book';
 
   return (
     <Ticket
@@ -24,18 +28,22 @@ export function EventCard({
           <div>
             <p className="font-display text-3xl">{formatPrice(event.price)}</p>
             <p className="text-sm font-semibold">
-              {soldOut ? 'No seats left' : `${event.seatsAvailable.toLocaleString('en-IN')} seats left`}
+              {held
+                ? `${held} held for you`
+                : soldOut
+                  ? 'No seats left'
+                  : `${event.seatsAvailable.toLocaleString('en-IN')} seats left`}
             </p>
           </div>
           <button
             type="button"
             className={`${primaryButton} min-w-28`}
-            disabled={started || soldOut}
+            disabled={started || (soldOut && !held)}
             onClick={onBook}
           >
             {label}
             <span className="sr-only">
-              {label === 'Book' ? ' tickets for ' : ': '}
+              {label === 'Book' ? ' tickets for ' : label === 'Resume' ? ' booking for ' : ': '}
               {event.name}
             </span>
           </button>
