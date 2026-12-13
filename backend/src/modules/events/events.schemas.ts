@@ -46,7 +46,13 @@ export const createEventSchema = z.object(
 export type CreateEvent = z.infer<typeof createEventSchema>;
 
 // A full replacement of everything except the seats.
-export const updateEventSchema = createEventSchema.omit({ totalSeats: true });
+// Sending them is an error, not ignored: a form loaded before some bookings
+// must not believe it saved its seat counts.
+const notEditable = z.never({ error: 'cannot be changed here; use add-seats' }).optional();
+
+export const updateEventSchema = createEventSchema
+  .omit({ totalSeats: true })
+  .extend({ totalSeats: notEditable, seatsAvailable: notEditable });
 
 export type UpdateEvent = z.infer<typeof updateEventSchema>;
 

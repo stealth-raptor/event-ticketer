@@ -38,8 +38,25 @@ async function rejectTakenCode<T>(write: PromiseLike<T>): Promise<T> {
 /** The only place that queries the events table for event management. */
 export function createEventRepository(db: Database) {
   return {
-    async update(id: string, changes: Partial<NewEvent>): Promise<EventRecord | undefined> {
-      const [updated] = await db.update(events).set(changes).where(eq(events.id, id)).returning();
+    async findById(id: string): Promise<EventRecord | undefined> {
+      const [event] = await db.select().from(events).where(eq(events.id, id));
+      return event;
+    },
+
+    /** Changes nothing, and returns undefined, if the event has started by `now`. */
+    async updateUpcoming(
+      id: string,
+      now: Date,
+      changes: Partial<NewEvent>,
+    ): Promise<EventRecord | undefined> {
+      // The condition is part of the write, so nothing can change in between.
+      const [updated] = await rejectTakenCode(
+        db
+          .update(events)
+          .set({ ...changes, updatedAt: now })
+          .where(and(eq(events.id, id), gt(events.startsAt, now)))
+          .returning(),
+      );
       return updated;
     },
 

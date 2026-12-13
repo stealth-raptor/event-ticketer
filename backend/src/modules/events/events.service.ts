@@ -27,14 +27,23 @@ export function createEventService(events: EventRepository, clock: Clock) {
     }
   }
 
+  /** Explains why a write on an upcoming event matched no row. */
+  async function whyNotWritable(id: string): Promise<AppError> {
+    return (await events.findById(id))
+      ? new AppError(409, 'EVENT_STARTED', 'This event has already started')
+      : eventNotFound();
+  }
+
   return {
-    async update(id: string, { price, ...details }: UpdateEvent) {
-      const updated = await events.update(id, {
+    async update(id: string, input: UpdateEvent) {
+      // The seat fields exist only so validation can refuse them.
+      const { price, totalSeats, seatsAvailable, ...details } = input;
+      requireFuture(details.startsAt);
+      const updated = await events.updateUpcoming(id, clock.now(), {
         ...details,
         priceCents: toCents(price),
-        updatedAt: clock.now(),
       });
-      if (!updated) throw eventNotFound();
+      if (!updated) throw await whyNotWritable(id);
       return toPublicEvent(updated);
     },
 
