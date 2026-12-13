@@ -1,0 +1,73 @@
+import { sql } from 'drizzle-orm';
+import { check, index, integer, pgEnum, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+
+export const userRole = pgEnum('user_role', ['user', 'admin']);
+export const eventCategory = pgEnum('event_category', [
+  'concert',
+  'conference',
+  'sports',
+  'theatre',
+  'other',
+]);
+export const bookingStatus = pgEnum('booking_status', ['confirmed', 'cancelled']);
+
+// All times are stored with a time zone; all money is in integer minor units.
+const instant = (name: string) => timestamp(name, { withTimezone: true });
+
+export const users = pgTable('users', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  name: text('name').notNull(),
+  email: text('email').notNull().unique(),
+  passwordHash: text('password_hash').notNull(),
+  role: userRole('role').notNull().default('user'),
+  createdAt: instant('created_at').notNull().defaultNow(),
+});
+
+export const events = pgTable(
+  'events',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    eventCode: text('event_code').notNull().unique(),
+    name: text('name').notNull(),
+    venue: text('venue').notNull(),
+    category: eventCategory('category').notNull(),
+    startsAt: instant('starts_at').notNull(),
+    priceCents: integer('price_cents').notNull(),
+    totalSeats: integer('total_seats').notNull(),
+    seatsAvailable: integer('seats_available').notNull(),
+    createdAt: instant('created_at').notNull().defaultNow(),
+    updatedAt: instant('updated_at').notNull().defaultNow(),
+  },
+  (table) => [
+    check(
+      'events_seats_available_range',
+      sql`${table.seatsAvailable} between 0 and ${table.totalSeats}`,
+    ),
+    check('events_price_not_negative', sql`${table.priceCents} >= 0`),
+  ],
+);
+
+export const bookings = pgTable(
+  'bookings',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    // No cascade: booking records must outlive attempts to delete their event.
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    eventId: uuid('event_id')
+      .notNull()
+      .references(() => events.id),
+    tickets: integer('tickets').notNull(),
+    unitPriceCents: integer('unit_price_cents').notNull(),
+    totalPriceCents: integer('total_price_cents').notNull(),
+    status: bookingStatus('status').notNull().default('confirmed'),
+    bookedAt: instant('booked_at').notNull().defaultNow(),
+    cancelledAt: instant('cancelled_at'),
+  },
+  (table) => [
+    check('bookings_tickets_positive', sql`${table.tickets} >= 1`),
+    index('bookings_user_id_idx').on(table.userId),
+    index('bookings_event_id_idx').on(table.eventId),
+  ],
+);
