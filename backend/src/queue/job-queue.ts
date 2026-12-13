@@ -12,6 +12,9 @@ export interface JobQueue {
   enqueue(tx: Transaction, job: BookingJob): Promise<void>;
   /** Runs `handler` for each job. A job whose handler throws is run again. */
   work(handler: (job: BookingJob) => Promise<void>): Promise<void>;
+  /** Schedules a hold's expiry, as part of the transaction that creates it. */
+  enqueueExpiry(tx: Transaction, holdId: string, delaySeconds: number): Promise<void>;
+  workExpiry(handler: (holdId: string) => Promise<void>): Promise<void>;
   /** Waits for running jobs, then disconnects. */
   stop(): Promise<void>;
 }

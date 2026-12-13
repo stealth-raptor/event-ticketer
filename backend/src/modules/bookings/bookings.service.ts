@@ -1,14 +1,11 @@
 import { AppError } from '../../shared/app-error.js';
 import type { Clock } from '../../shared/clock.js';
-import { eventNotFound } from '../events/events.service.js';
 import type { BookingRecord, BookingRepository } from './bookings.repository.js';
-
-const eventStarted = () =>
-  new AppError(409, 'EVENT_STARTED', 'This event has already started');
+import { eventStarted, reserveSeats } from './reserve-seats.js';
 
 export const bookingNotFound = () => new AppError(404, 'BOOKING_NOT_FOUND', 'Booking not found');
 
-const toPublicBooking = (booking: BookingRecord) => ({
+export const toPublicBooking = (booking: BookingRecord) => ({
   id: booking.id,
   eventId: booking.eventId,
   tickets: booking.tickets,
@@ -60,20 +57,7 @@ export function createBookingService(bookings: BookingRepository, clock: Clock) 
 
     async book(userId: string, eventId: string, tickets: number) {
       return bookings.transaction(async (queries) => {
-        // Lock first. The seats and the clock are only meaningful after it: the
-        // wait may have outlasted the last seat, or the start of the event.
-        const event = await queries.lockEvent(eventId);
-        if (!event) throw eventNotFound();
-
-        const now = clock.now();
-        if (event.startsAt <= now) {
-          throw eventStarted();
-        }
-        if (tickets > event.seatsAvailable) {
-          throw new AppError(409, 'INSUFFICIENT_SEATS', 'Not enough seats available');
-        }
-
-        await queries.setSeatsAvailable(eventId, event.seatsAvailable - tickets, now);
+        const { event, now } = await reserveSeats(queries, clock, eventId, tickets);
         const booking = await queries.insertBooking({
           userId,
           eventId,

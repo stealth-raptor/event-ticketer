@@ -1,10 +1,12 @@
 import { desc, eq } from 'drizzle-orm';
 import type { Database, Transaction } from '../../db/client.js';
-import { bookings, events } from '../../db/schema.js';
+import { bookings, events, seatHolds } from '../../db/schema.js';
 import type { BookingJob, JobQueue } from '../../queue/job-queue.js';
 
 export type BookingRecord = typeof bookings.$inferSelect;
 export type NewBooking = typeof bookings.$inferInsert;
+export type HoldRecord = typeof seatHolds.$inferSelect;
+export type NewHold = typeof seatHolds.$inferInsert;
 
 /** The queries that may run inside one booking transaction. */
 function bookingQueries(tx: Transaction, jobs: JobQueue) {
@@ -48,6 +50,14 @@ function bookingQueries(tx: Transaction, jobs: JobQueue) {
         .set({ seatsAvailable, updatedAt: now })
         .where(eq(events.id, eventId));
     },
+
+    async insertHold(hold: NewHold): Promise<HoldRecord> {
+      const [created] = await tx.insert(seatHolds).values(hold).returning();
+      return created!;
+    },
+
+    enqueueExpiry: (holdId: string, delaySeconds: number) =>
+      jobs.enqueueExpiry(tx, holdId, delaySeconds),
 
     async insertBooking(booking: NewBooking): Promise<BookingRecord> {
       const [created] = await tx.insert(bookings).values(booking).returning();

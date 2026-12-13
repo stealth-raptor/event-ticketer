@@ -10,6 +10,7 @@ import { createTokenService } from './modules/auth/token.js';
 import { createEventRepository } from './modules/events/events.repository.js';
 import { createEventRouter } from './modules/events/events.routes.js';
 import { createEventService } from './modules/events/events.service.js';
+import { createHoldService } from './modules/bookings/holds.service.js';
 import type { JobQueue } from './queue/job-queue.js';
 import type { Clock } from './shared/clock.js';
 import { errorHandler, notFoundHandler } from './shared/errors.js';
@@ -27,7 +28,9 @@ export function createApp({ clock, db, jwtSecret, jobs }: AppDependencies): Expr
   const tokens = createTokenService(jwtSecret, clock);
   const auth = createAuthService(createUserRepository(db), tokens);
   const events = createEventService(createEventRepository(db), clock);
-  const bookings = createBookingService(createBookingRepository(db, jobs), clock);
+  const bookingRepository = createBookingRepository(db, jobs);
+  const bookings = createBookingService(bookingRepository, clock);
+  const holds = createHoldService(bookingRepository, clock);
 
   app.use(express.json());
 
@@ -36,7 +39,7 @@ export function createApp({ clock, db, jwtSecret, jobs }: AppDependencies): Expr
   });
   app.use('/api/auth', createAuthRouter(auth));
   app.use('/api/events', createEventRouter(events, tokens));
-  app.use('/api', createBookingRouter(bookings, tokens));
+  app.use('/api', createBookingRouter(bookings, holds, tokens));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

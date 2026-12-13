@@ -27,6 +27,8 @@ export const notificationType = pgEnum('notification_type', [
   'booking_cancelled',
 ]);
 
+export const holdStatus = pgEnum('hold_status', ['active', 'confirmed', 'released', 'expired']);
+
 // All times are stored with a time zone; all money is in integer minor units.
 const instant = (name: string) => timestamp(name, { withTimezone: true });
 
@@ -102,4 +104,28 @@ export const notifications = pgTable(
   },
   // A retried or repeated job must not notify twice.
   (table) => [unique().on(table.bookingId, table.type)],
+);
+
+/** Seats set aside while a user decides. Only "active" holds still own theirs. */
+export const seatHolds = pgTable(
+  'seat_holds',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    // Deleting an event is refused while a hold is live; finished ones go with it.
+    eventId: uuid('event_id')
+      .notNull()
+      .references(() => events.id, { onDelete: 'cascade' }),
+    tickets: integer('tickets').notNull(),
+    unitPriceCents: integer('unit_price_cents').notNull(),
+    status: holdStatus('status').notNull().default('active'),
+    expiresAt: instant('expires_at').notNull(),
+    createdAt: instant('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    check('seat_holds_tickets_positive', sql`${table.tickets} >= 1`),
+    index('seat_holds_event_id_idx').on(table.eventId),
+  ],
 );
