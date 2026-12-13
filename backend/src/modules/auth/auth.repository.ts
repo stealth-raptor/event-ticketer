@@ -1,5 +1,7 @@
 import type { Database } from '../../db/client.js';
 import { users } from '../../db/schema.js';
+import { AppError } from '../../shared/app-error.js';
+import { isUniqueViolation } from '../../shared/db-errors.js';
 
 export type UserRecord = typeof users.$inferSelect;
 export type NewUser = Pick<UserRecord, 'name' | 'email' | 'passwordHash'>;
@@ -8,8 +10,17 @@ export type NewUser = Pick<UserRecord, 'name' | 'email' | 'passwordHash'>;
 export function createUserRepository(db: Database) {
   return {
     async create(user: NewUser): Promise<UserRecord> {
-      const [created] = await db.insert(users).values(user).returning();
-      return created!;
+      // No "does it exist?" query first: only the constraint is safe when two
+      // requests race.
+      try {
+        const [created] = await db.insert(users).values(user).returning();
+        return created!;
+      } catch (error) {
+        if (isUniqueViolation(error, 'users_email_unique')) {
+          throw new AppError(409, 'EMAIL_TAKEN', 'An account with this email already exists');
+        }
+        throw error;
+      }
     },
   };
 }
