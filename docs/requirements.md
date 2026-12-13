@@ -54,20 +54,20 @@ Taken from the Incubyte assessment brief. Tick an item only when it is built and
 
 ## Frontend (SPA)
 
-- [ ] Uses HTML5, CSS3, Tailwind and React
-- [ ] Registration form
-- [ ] Login form
-- [ ] Dashboard or homepage showing all upcoming events
-- [ ] Search and filter events
-- [ ] "Book" button on each event, with a choice of ticket count
-- [ ] "Book" disabled when the event is sold out or has started
-- [ ] "My Bookings" page listing the user's bookings
-- [ ] "Cancel" button only on bookings that can still be cancelled
-- [ ] Admin: add event
-- [ ] Admin: update event
-- [ ] Admin: delete event
-- [ ] Admin: add seats
-- [ ] Visually appealing, responsive, good user experience
+- [x] Uses HTML5, CSS3, Tailwind and React
+- [x] Registration form
+- [x] Login form
+- [x] Dashboard or homepage showing all upcoming events
+- [x] Search and filter events
+- [x] "Book" button on each event, with a choice of ticket count
+- [x] "Book" disabled when the event is sold out or has started
+- [x] "My Bookings" page listing the user's bookings
+- [x] "Cancel" button only on bookings that can still be cancelled
+- [x] Admin: add event
+- [x] Admin: update event
+- [x] Admin: delete event
+- [x] Admin: add seats
+- [x] Visually appealing, responsive, good user experience
 
 ## Process
 
