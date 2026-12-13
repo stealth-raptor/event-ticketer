@@ -12,3 +12,12 @@ describe('GET /api/health', () => {
     expect(response.body).toEqual({ status: 'ok' });
   });
 });
+
+describe('unknown routes', () => {
+  it.each(['get', 'post'] as const)('returns a JSON 404 for %s', async (method) => {
+    const response = await request(createApp({ clock: fixedClock }))[method]('/api/nope');
+
+    expect(response.status).toBe(404);
+    expect(response.body).toEqual({ error: { code: 'NOT_FOUND', message: 'Route not found' } });
+  });
+});
