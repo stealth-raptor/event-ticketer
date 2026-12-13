@@ -30,6 +30,8 @@ const sign = (claims: object, secret = testSecret, algorithm: jwt.Algorithm = 'H
 
 const claims = { sub: user.id, role: 'user', iat: issuedAt, exp: issuedAt + oneDay };
 
+const claimsWithoutExpiry = { sub: claims.sub, role: claims.role, iat: claims.iat };
+
 function tamperedToken(): string {
   const [header, , signature] = tokens.sign(user).split('.');
   const payload = Buffer.from(JSON.stringify({ ...claims, role: 'admin' })).toString('base64url');
@@ -56,7 +58,7 @@ describe('authenticate', () => {
     ['no token after Bearer', () => 'Bearer '],
     ['text that is not a JWT', () => 'Bearer not-a-token'],
     ['an expired token', () => `Bearer ${sign({ ...claims, iat: issuedAt - oneDay, exp: issuedAt })}`],
-    ['a token without an expiry', () => `Bearer ${sign({ ...claims, exp: undefined })}`],
+    ['a token without an expiry', () => `Bearer ${sign(claimsWithoutExpiry)}`],
     ['a token older than a day', () => `Bearer ${sign({ ...claims, iat: issuedAt - oneDay - 1 })}`],
     ['a tampered payload', () => `Bearer ${tamperedToken()}`],
     ['another secret', () => `Bearer ${sign(claims, 'x'.repeat(40))}`],
