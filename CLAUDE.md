@@ -18,11 +18,14 @@ Scope and progress: `docs/requirements.md`.
 
 ## TDD flow
 
-1. **Red:** write failing tests, run them, check they fail for the right reason, commit as `test: ...`
-2. **Green:** least code to pass, run the full suite, commit as `feat: ...`
-3. **Refactor:** only if it actually helps, keep tests green, commit as `refactor: ...`
+One cycle per endpoint, with all its cases together.
 
-Never put red and green in one commit. Never weaken a test to make it pass.
+1. **Red:** write the failing tests, run only that file (`npx vitest run <file>`), check they fail for the right reason, commit as `test: ...`
+2. **Green:** least code to pass, run only that file, commit as `feat: ...`
+3. **Refactor:** skip unless something is actually wrong
+4. **End of module:** run the full suite, lint, typecheck and coverage once. Run concurrency tests 3 times
+
+Never put red and green in one commit. Never weaken a test to make it pass. Keep final reports under 15 lines.
 
 ## Commits
 
