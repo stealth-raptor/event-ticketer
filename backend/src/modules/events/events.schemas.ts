@@ -51,10 +51,30 @@ const filter = <T extends z.ZodType>(schema: T) =>
 
 const textFilter = z.string({ error: 'must be given once' }).trim();
 
-export const searchSchema = z.object({
-  name: filter(textFilter),
-  venue: filter(textFilter),
-  category: filter(createEventSchema.shape.category),
-});
+// Query strings are text, so digits are matched before converting.
+const priceFilter = z
+  .string({ error: 'must be given once' })
+  .regex(/^\d+(\.\d{1,2})?$/, 'must be a positive number with at most 2 decimal places')
+  .transform(Number);
+
+export const searchSchema = z
+  .object({
+    name: filter(textFilter),
+    venue: filter(textFilter),
+    category: filter(createEventSchema.shape.category),
+    from: filter(instant),
+    to: filter(instant),
+    minPrice: filter(priceFilter),
+    maxPrice: filter(priceFilter),
+  })
+  .refine(({ from, to }) => !from || !to || from <= to, {
+    path: ['from'],
+    error: 'must not be after "to"',
+  })
+  .refine(
+    ({ minPrice, maxPrice }) =>
+      minPrice === undefined || maxPrice === undefined || minPrice <= maxPrice,
+    { path: ['minPrice'], error: 'must not be above maxPrice' },
+  );
 
 export type SearchEvents = z.infer<typeof searchSchema>;

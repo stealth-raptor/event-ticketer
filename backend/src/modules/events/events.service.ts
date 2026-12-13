@@ -1,10 +1,16 @@
 import type { Clock } from '../../shared/clock.js';
 import { AppError } from '../../shared/app-error.js';
+import { MAX_PRICE_CENTS } from './events.limits.js';
 import type { EventRecord, EventRepository } from './events.repository.js';
 import type { CreateEvent, SearchEvents } from './events.schemas.js';
 
 // The API speaks decimal prices; the database holds integer cents.
 const toCents = (price: number) => Math.round(price * 100);
+
+// No stored price is above the cap, so clamping one cent past it keeps the
+// filter's meaning while staying inside the column's range.
+const toFilterCents = (price: number | undefined) =>
+  price === undefined ? undefined : Math.min(toCents(price), MAX_PRICE_CENTS + 1);
 
 const toPublicEvent = ({ priceCents, createdAt: _c, updatedAt: _u, ...event }: EventRecord) => ({
   ...event,
@@ -24,8 +30,14 @@ export function createEventService(events: EventRepository, clock: Clock) {
       return (await events.find({ startsAfter: clock.now() })).map(toPublicEvent);
     },
 
-    async search(filters: SearchEvents) {
-      const found = await events.find({ ...filters, startsAfter: clock.now() });
+    async search({ minPrice, maxPrice, ...filters }: SearchEvents) {
+      const found = await events.find({
+        ...filters,
+        // Upcoming only, unless the caller asks for dates from a given point.
+        startsAfter: filters.from ? undefined : clock.now(),
+        minPriceCents: toFilterCents(minPrice),
+        maxPriceCents: toFilterCents(maxPrice),
+      });
       return found.map(toPublicEvent);
     },
 

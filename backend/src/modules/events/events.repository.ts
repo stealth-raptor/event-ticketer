@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, ilike } from 'drizzle-orm';
+import { and, asc, eq, gt, gte, ilike, lte } from 'drizzle-orm';
 import type { Database } from '../../db/client.js';
 import { events } from '../../db/schema.js';
 import { AppError } from '../../shared/app-error.js';
@@ -8,7 +8,13 @@ export type EventRecord = typeof events.$inferSelect;
 export type NewEvent = typeof events.$inferInsert;
 
 export interface EventFilters {
-  startsAfter: Date;
+  /** Exclusive: used for "upcoming". */
+  startsAfter?: Date | undefined;
+  /** Inclusive bounds. */
+  from?: Date | undefined;
+  to?: Date | undefined;
+  minPriceCents?: number | undefined;
+  maxPriceCents?: number | undefined;
   name?: string | undefined;
   venue?: string | undefined;
   category?: EventRecord['category'] | undefined;
@@ -33,14 +39,21 @@ async function rejectTakenCode<T>(write: PromiseLike<T>): Promise<T> {
 export function createEventRepository(db: Database) {
   return {
     /** Events matching every given filter, soonest first. */
-    async find({ startsAfter, name, venue, category }: EventFilters): Promise<EventRecord[]> {
+    async find(filters: EventFilters): Promise<EventRecord[]> {
+      const { startsAfter, from, to, name, venue, category } = filters;
+      const { minPriceCents, maxPriceCents } = filters;
+
       return db
         .select()
         .from(events)
         .where(
           // and() leaves out the filters that are undefined.
           and(
-            gt(events.startsAt, startsAfter),
+            startsAfter ? gt(events.startsAt, startsAfter) : undefined,
+            from ? gte(events.startsAt, from) : undefined,
+            to ? lte(events.startsAt, to) : undefined,
+            minPriceCents !== undefined ? gte(events.priceCents, minPriceCents) : undefined,
+            maxPriceCents !== undefined ? lte(events.priceCents, maxPriceCents) : undefined,
             name ? ilike(events.name, contains(name)) : undefined,
             venue ? ilike(events.venue, contains(venue)) : undefined,
             category ? eq(events.category, category) : undefined,
