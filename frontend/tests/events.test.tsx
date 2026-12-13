@@ -27,6 +27,13 @@ describe('events page', () => {
     ).toBeEnabled();
   });
 
+  it('shows paise with two digits', async () => {
+    server.use(listing(anEvent({ price: 120.5 })));
+    renderApp('/', { as: ada });
+
+    expect(await card('Rock Night')).toHaveTextContent('₹120.50');
+  });
+
   it('disables booking for sold out and started events', async () => {
     server.use(
       listing(

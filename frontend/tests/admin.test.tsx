@@ -167,6 +167,25 @@ describe('admin page', () => {
     expect(await screen.findByText('No upcoming events yet.')).toBeInTheDocument();
   });
 
+  it('does not delete on a double press of Delete', async () => {
+    let requests = 0;
+    server.use(
+      http.delete(api('/events/e1'), () => {
+        requests += 1;
+        return new Response(null, { status: 204 });
+      }),
+    );
+    renderApp('/admin', { as: admin });
+    const user = person();
+    const ticket = await card();
+
+    await user.dblClick(within(ticket).getByRole('button', { name: 'Delete Rock Night' }));
+
+    // The safe answer takes focus, so a second Enter keeps the event too.
+    expect(within(ticket).getByRole('button', { name: 'Keep it' })).toHaveFocus();
+    expect(requests).toBe(0);
+  });
+
   it('shows why an event cannot be deleted', async () => {
     server.use(
       http.delete(api('/events/e1'), () =>
