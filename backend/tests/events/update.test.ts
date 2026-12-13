@@ -10,7 +10,7 @@ import { useTestDatabase } from '../support/use-test-database.js';
 const { db } = useTestDatabase();
 const app = buildTestApp({ db });
 
-const { totalSeats: _seats, ...details } = rockNight;
+const { seatsAvailable: _seats, ...details } = rockNight;
 /** A full replacement: every editable field differs from the seeded event. */
 const replacement = {
   ...details,

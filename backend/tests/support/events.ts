@@ -16,5 +16,5 @@ export const rockNight = {
   category: 'concert',
   startsAt: '2026-06-01T19:00:00.000Z',
   price: 49.99,
-  totalSeats: 100,
+  seatsAvailable: 100,
 };

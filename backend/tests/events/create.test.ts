@@ -15,7 +15,7 @@ describe('POST /api/events', () => {
 
     expect(response.status).toBe(201);
     expect(response.body).toEqual({
-      event: { ...rockNight, id: expect.any(String), seatsAvailable: 100 },
+      event: { ...rockNight, id: expect.any(String), totalSeats: 100 },
     });
   });
 
@@ -53,9 +53,9 @@ describe('POST /api/events validation', () => {
     ['a price with three decimals', { price: 9.999 }, 'price'],
     ['a price sent as text', { price: '10' }, 'price'],
     ['a price over the cap', { price: 1_000_000.01 }, 'price'],
-    ['no seats', { totalSeats: 0 }, 'totalSeats'],
-    ['part of a seat', { totalSeats: 1.5 }, 'totalSeats'],
-    ['more seats than the cap', { totalSeats: 100_001 }, 'totalSeats'],
+    ['no seats', { seatsAvailable: 0 }, 'seatsAvailable'],
+    ['part of a seat', { seatsAvailable: 1.5 }, 'seatsAvailable'],
+    ['more seats than the cap', { seatsAvailable: 100_001 }, 'seatsAvailable'],
   ])('rejects %s with 400', async (_label, overrides, field) => {
     const response = await create({ ...rockNight, ...overrides });
 
@@ -67,11 +67,18 @@ describe('POST /api/events validation', () => {
 
   it('accepts a free event, and one at both caps', async () => {
     await create({ ...rockNight, price: 0 }).expect(201);
-    const big = { ...rockNight, eventCode: 'BIG', price: 1_000_000, totalSeats: 100_000 };
+    const big = { ...rockNight, eventCode: 'BIG', price: 1_000_000, seatsAvailable: 100_000 };
 
     const response = await create(big).expect(201);
 
     expect(response.body.event).toMatchObject({ price: 1_000_000, totalSeats: 100_000 });
+  });
+
+  // The total always starts equal to what is available.
+  it('does not let the caller set totalSeats separately', async () => {
+    const response = await create({ ...rockNight, totalSeats: 5 }).expect(201);
+
+    expect(response.body.event).toMatchObject({ totalSeats: 100, seatsAvailable: 100 });
   });
 
   it('returns 409 for a taken event code in any letter case', async () => {
