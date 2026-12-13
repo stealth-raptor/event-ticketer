@@ -1,8 +1,9 @@
 // Plain SQL on purpose: these rules must hold however a row is written.
 import { describe, expect, it } from 'vitest';
+import { bookings } from '../../src/db/schema.js';
 import { useTestDatabase } from '../support/use-test-database.js';
 
-const { pool } = useTestDatabase();
+const { db, pool } = useTestDatabase();
 
 // Postgres error codes.
 const NOT_NULL = '23502';
@@ -133,6 +134,16 @@ describe('bookings table', () => {
 
     expect(row.booked_at).toBeInstanceOf(Date);
     expect(row.cancelled_at).toBeNull();
+  });
+
+  // Every seat of the dearest event in one booking: 100,000 x 100,000,000 cents.
+  it('stores a total far beyond the int4 range', async () => {
+    const row = await insert('bookings', await booking({ total_price_cents: 10_000_000_000_000 }));
+
+    // node-postgres returns bigint as text in raw queries.
+    expect(row.total_price_cents).toBe('10000000000000');
+    const [stored] = await db.select().from(bookings);
+    expect(stored!.totalPriceCents).toBe(10_000_000_000_000);
   });
 
   it('rejects 0 tickets', async () => {

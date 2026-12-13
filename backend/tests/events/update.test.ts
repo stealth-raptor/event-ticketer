@@ -83,7 +83,7 @@ describe('PUT /api/events/:id rules', () => {
 
   it.each([
     ['a missing field', { venue: undefined }, 'venue'],
-    ['a price over the cap', { price: 2000.01 }, 'price'],
+    ['a price over the cap', { price: 1_000_000.01 }, 'price'],
     ['a new date in the past', { startsAt: '2025-12-31T00:00:00Z' }, 'startsAt'],
   ])('rejects %s with 400', async (_label, overrides, field) => {
     const { id } = await insertEvent(db);

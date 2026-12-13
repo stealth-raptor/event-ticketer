@@ -37,7 +37,7 @@ describe('POST /api/events/:id/add-seats', () => {
     expect(await stored(id)).toMatchObject({ totalSeats: 150, seatsAvailable: 110 });
   });
 
-  it.each([{}, { seats: 0 }, { seats: -5 }, { seats: 1.5 }, { seats: '5' }, { seats: 10_001 }])(
+  it.each([{}, { seats: 0 }, { seats: -5 }, { seats: 1.5 }, { seats: '5' }, { seats: 100_001 }])(
     'rejects %o with 400',
     async (body) => {
       const { id } = await insertEvent(db);
@@ -51,15 +51,15 @@ describe('POST /api/events/:id/add-seats', () => {
   );
 
   it('allows the total to reach the cap but not to pass it', async () => {
-    const { id } = await insertEvent(db, { totalSeats: 9_990, seatsAvailable: 0 });
+    const { id } = await insertEvent(db, { totalSeats: 99_990, seatsAvailable: 0 });
 
     const over = await addSeats(id, { seats: 11 });
     expect(over.status).toBe(400);
     expect(over.body.error).toEqual({
       code: 'VALIDATION_ERROR',
-      message: 'seats would take the event over 10000 seats',
+      message: 'seats would take the event over 100000 seats',
     });
-    expect((await stored(id)).totalSeats).toBe(9_990);
+    expect((await stored(id)).totalSeats).toBe(99_990);
 
     await addSeats(id, { seats: 10 }).expect(200);
   });
