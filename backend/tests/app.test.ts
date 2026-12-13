@@ -27,6 +27,7 @@ describe('unexpected errors', () => {
   afterEach(() => vi.restoreAllMocks());
 
   it('returns a generic 500 without leaking details', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {}); // keep the test output quiet
     // Break the health handler from outside, so no test-only route is needed.
     vi.spyOn(express.response, 'json').mockImplementationOnce(() => {
       throw new Error('password=hunter2 at db.internal');
