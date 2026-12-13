@@ -68,6 +68,32 @@ export function createHoldService(bookings: BookingRepository, clock: Clock) {
       });
     },
 
+    /**
+     * Run by the queue, possibly more than once. Only an active hold still owns
+     * seats, and its status is read under the lock, so they return once.
+     */
+    async expire(holdId: string): Promise<void> {
+      await bookings.transaction(async (queries) => {
+        const found = await queries.findHold(holdId);
+        if (!found) return;
+        const event = await queries.lockEvent(found.eventId);
+        if (!event) return;
+        const hold = await queries.lockHold(holdId);
+        if (hold.status !== 'active') return;
+
+        const now = clock.now();
+        const secondsLeft = Math.ceil((hold.expiresAt.getTime() - now.getTime()) / 1000);
+        // The job is timed by the database, which may run ahead of this clock.
+        if (secondsLeft > 0) {
+          await queries.enqueueExpiry(holdId, secondsLeft);
+          return;
+        }
+
+        await queries.setHoldStatus(holdId, 'expired');
+        await queries.setSeatsAvailable(event.id, event.seatsAvailable + hold.tickets, now);
+      });
+    },
+
     async release(userId: string, holdId: string): Promise<void> {
       await bookings.transaction(async (queries) => {
         const { event, hold, now } = await lockActiveHold(queries, userId, holdId);
