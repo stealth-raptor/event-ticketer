@@ -8,6 +8,13 @@
       "when": 1797150613480,
       "tag": "0000_free_marrow",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797156994501,
+      "tag": "0001_curly_wong",
+      "breakpoints": true
     }
   ]
 }

@@ -1,4 +1,5 @@
-// A booking total is stored as int4 cents (at most 2147483647), and one booking
-// can take every seat, so MAX_PRICE_CENTS * MAX_TOTAL_SEATS must stay below it.
-export const MAX_PRICE_CENTS = 200_000;
-export const MAX_TOTAL_SEATS = 10_000;
+// price_cents is int4, so MAX_PRICE_CENTS must stay below 2147483647. A booking
+// total (price * tickets) is a bigint and must stay a safe JavaScript integer:
+// MAX_PRICE_CENTS * MAX_TOTAL_SEATS is 1e13, far below 9e15.
+export const MAX_PRICE_CENTS = 100_000_000;
+export const MAX_TOTAL_SEATS = 100_000;

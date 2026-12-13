@@ -1,0 +1,1 @@
+ALTER TABLE "bookings" ALTER COLUMN "total_price_cents" SET DATA TYPE bigint;

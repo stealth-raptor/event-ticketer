@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { check, index, integer, pgEnum, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { bigint, check, index, integer, pgEnum, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 export const userRole = pgEnum('user_role', ['user', 'admin']);
 export const eventCategory = pgEnum('event_category', [
@@ -60,7 +60,9 @@ export const bookings = pgTable(
       .references(() => events.id),
     tickets: integer('tickets').notNull(),
     unitPriceCents: integer('unit_price_cents').notNull(),
-    totalPriceCents: integer('total_price_cents').notNull(),
+    // One booking can take every seat, so the total can pass the int4 range. The
+    // caps in events.limits.ts keep it well inside a JavaScript safe integer.
+    totalPriceCents: bigint('total_price_cents', { mode: 'number' }).notNull(),
     status: bookingStatus('status').notNull().default('confirmed'),
     bookedAt: instant('booked_at').notNull().defaultNow(),
     cancelledAt: instant('cancelled_at'),
