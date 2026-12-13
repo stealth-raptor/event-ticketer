@@ -15,4 +15,22 @@ describe('parseEnv', () => {
   it('defaults PORT to 3000 when it is not set', () => {
     expect(parseEnv({ ...validEnv, PORT: undefined }).PORT).toBe(3000);
   });
+
+  it.each(['DATABASE_URL', 'JWT_SECRET'])('names %s when it is missing', (name) => {
+    expect(() => parseEnv({ ...validEnv, [name]: undefined })).toThrow(
+      new RegExp(`Invalid environment.*${name}`, 's'),
+    );
+  });
+
+  it.each([
+    ['DATABASE_URL', 'mysql://user:hunter2@localhost/tickets'],
+    ['JWT_SECRET', 'too-short-secret'],
+    ['PORT', 'not-a-port'],
+    ['PORT', '70000'],
+  ])('rejects an invalid %s without printing its value', (name, value) => {
+    const parse = () => parseEnv({ ...validEnv, [name]: value });
+
+    expect(parse).toThrow(new RegExp(`Invalid environment.*${name}`, 's'));
+    expect(parse).not.toThrow(new RegExp(value));
+  });
 });
