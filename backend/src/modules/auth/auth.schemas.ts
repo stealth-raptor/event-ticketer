@@ -12,7 +12,12 @@ export const password = z
   .min(MIN_PASSWORD_LENGTH, `must be at least ${MIN_PASSWORD_LENGTH} characters`)
   .refine((value) => Buffer.byteLength(value) <= MAX_PASSWORD_BYTES, 'is too long');
 
-export const email = z.email({ error: emailMessage });
+// Normalised first, then checked, so that one address is always one account.
+export const email = z
+  .string({ error: emailMessage })
+  .trim()
+  .toLowerCase()
+  .pipe(z.email({ error: emailMessage }));
 
 // Unknown keys, such as "role", are stripped.
 export const registerSchema = z.object(
