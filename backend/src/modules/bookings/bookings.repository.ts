@@ -1,14 +1,17 @@
 import { desc, eq } from 'drizzle-orm';
-import type { Database } from '../../db/client.js';
+import type { Database, Transaction } from '../../db/client.js';
 import { bookings, events } from '../../db/schema.js';
+import type { BookingJob, JobQueue } from '../../queue/job-queue.js';
 
-type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
 export type BookingRecord = typeof bookings.$inferSelect;
 export type NewBooking = typeof bookings.$inferInsert;
 
 /** The queries that may run inside one booking transaction. */
-function bookingQueries(tx: Transaction) {
+function bookingQueries(tx: Transaction, jobs: JobQueue) {
   return {
+    /** Part of the transaction: no job without the change, and none lost. */
+    enqueue: (job: BookingJob) => jobs.enqueue(tx, job),
+
     /**
      * SELECT ... FOR UPDATE: waits for other holders of this event, then returns
      * the row as they left it. The lock lasts until the transaction ends.
@@ -55,7 +58,7 @@ function bookingQueries(tx: Transaction) {
 
 export type BookingQueries = ReturnType<typeof bookingQueries>;
 
-export function createBookingRepository(db: Database) {
+export function createBookingRepository(db: Database, jobs: JobQueue) {
   return {
     /** A user's bookings with their events, newest first. */
     findByUser(userId: string) {
@@ -69,7 +72,7 @@ export function createBookingRepository(db: Database) {
 
     /** Runs `work` in one transaction, rolled back if it throws. */
     transaction<T>(work: (queries: BookingQueries) => Promise<T>): Promise<T> {
-      return db.transaction((tx) => work(bookingQueries(tx)));
+      return db.transaction((tx) => work(bookingQueries(tx, jobs)));
     },
   };
 }

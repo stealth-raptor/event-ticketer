@@ -52,7 +52,9 @@ export function createBookingService(bookings: BookingRepository, clock: Clock) 
 
         const restored = event.seatsAvailable + booking.tickets;
         await queries.setSeatsAvailable(event.id, restored, now);
-        return toPublicBooking(await queries.markCancelled(bookingId, now));
+        const cancelled = await queries.markCancelled(bookingId, now);
+        await queries.enqueue({ bookingId, type: 'booking_cancelled' });
+        return toPublicBooking(cancelled);
       });
     },
 
@@ -81,6 +83,7 @@ export function createBookingService(bookings: BookingRepository, clock: Clock) 
           totalPriceCents: event.priceCents * tickets,
           bookedAt: now,
         });
+        await queries.enqueue({ bookingId: booking.id, type: 'booking_confirmed' });
         return toPublicBooking(booking);
       });
     },

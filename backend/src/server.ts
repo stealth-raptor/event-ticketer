@@ -1,8 +1,7 @@
-// Entry point: reads the environment, builds the app and starts listening.
-import { createApp } from './app.js';
+// Entry point: reads the environment, then starts the app until told to stop.
 import { parseEnv, type Env } from './config/env.js';
-import { createDatabase } from './db/client.js';
-import { systemClock } from './shared/clock.js';
+import { describeError } from './shared/describe-error.js';
+import { startApp } from './start.js';
 
 function loadEnv(): Env {
   try {
@@ -16,10 +15,14 @@ function loadEnv(): Env {
 
 const env = loadEnv();
 
-const { db } = createDatabase(env.DATABASE_URL);
-const app = createApp({ clock: systemClock, db, jwtSecret: env.JWT_SECRET });
+try {
+  const app = await startApp(env);
+  console.log(`API listening on port ${app.port}`);
 
-app.listen(env.PORT, (error) => {
-  if (error) throw error;
-  console.log(`API listening on port ${env.PORT}`);
-});
+  for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+    process.once(signal, () => void app.stop().then(() => process.exit(0)));
+  }
+} catch (error) {
+  console.error('Could not start', describeError(error));
+  process.exit(1);
+}

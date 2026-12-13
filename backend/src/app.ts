@@ -10,6 +10,7 @@ import { createTokenService } from './modules/auth/token.js';
 import { createEventRepository } from './modules/events/events.repository.js';
 import { createEventRouter } from './modules/events/events.routes.js';
 import { createEventService } from './modules/events/events.service.js';
+import type { JobQueue } from './queue/job-queue.js';
 import type { Clock } from './shared/clock.js';
 import { errorHandler, notFoundHandler } from './shared/errors.js';
 
@@ -17,15 +18,16 @@ export interface AppDependencies {
   clock: Clock;
   db: Database;
   jwtSecret: string;
+  jobs: JobQueue;
 }
 
 /** Builds the HTTP application from its dependencies, without listening. */
-export function createApp({ clock, db, jwtSecret }: AppDependencies): Express {
+export function createApp({ clock, db, jwtSecret, jobs }: AppDependencies): Express {
   const app = express();
   const tokens = createTokenService(jwtSecret, clock);
   const auth = createAuthService(createUserRepository(db), tokens);
   const events = createEventService(createEventRepository(db), clock);
-  const bookings = createBookingService(createBookingRepository(db), clock);
+  const bookings = createBookingService(createBookingRepository(db, jobs), clock);
 
   app.use(express.json());
 

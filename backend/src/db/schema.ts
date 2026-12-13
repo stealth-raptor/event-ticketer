@@ -1,5 +1,16 @@
 import { sql } from 'drizzle-orm';
-import { bigint, check, index, integer, pgEnum, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import {
+  bigint,
+  check,
+  index,
+  integer,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  unique,
+  uuid,
+} from 'drizzle-orm/pg-core';
 
 export const userRole = pgEnum('user_role', ['user', 'admin']);
 export const eventCategory = pgEnum('event_category', [
@@ -10,6 +21,11 @@ export const eventCategory = pgEnum('event_category', [
   'other',
 ]);
 export const bookingStatus = pgEnum('booking_status', ['confirmed', 'cancelled']);
+
+export const notificationType = pgEnum('notification_type', [
+  'booking_confirmed',
+  'booking_cancelled',
+]);
 
 // All times are stored with a time zone; all money is in integer minor units.
 const instant = (name: string) => timestamp(name, { withTimezone: true });
@@ -72,4 +88,18 @@ export const bookings = pgTable(
     index('bookings_user_id_idx').on(table.userId),
     index('bookings_event_id_idx').on(table.eventId),
   ],
+);
+
+export const notifications = pgTable(
+  'notifications',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    bookingId: uuid('booking_id')
+      .notNull()
+      .references(() => bookings.id),
+    type: notificationType('type').notNull(),
+    createdAt: instant('created_at').notNull().defaultNow(),
+  },
+  // A retried or repeated job must not notify twice.
+  (table) => [unique().on(table.bookingId, table.type)],
 );

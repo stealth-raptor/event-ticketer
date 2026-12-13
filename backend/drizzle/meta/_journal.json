@@ -15,6 +15,13 @@
       "when": 1797156994501,
       "tag": "0001_curly_wong",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797171211418,
+      "tag": "0002_grey_meteorite",
+      "breakpoints": true
     }
   ]
 }

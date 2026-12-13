@@ -158,7 +158,7 @@ describe('startApp', () => {
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify(body),
       });
-      return response.json();
+      return (await response.json()) as { token: string; booking: { id: string } };
     };
     const future = await insertEvent(db, {
       eventCode: 'FAR',
