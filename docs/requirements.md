@@ -5,9 +5,9 @@ Taken from the Incubyte assessment brief. Tick an item only when it is built and
 ## Platform
 
 - [ ] RESTful backend API (Node.js/TypeScript with Express)
-- [ ] Persistent database (not in-memory)
+- [x] Persistent database (not in-memory)
 - [x] Users can register and log in
-- [ ] Token-based auth (JWT) on protected endpoints
+- [x] Token-based auth (JWT) on protected endpoints
 
 ## Endpoints
 
@@ -15,26 +15,26 @@ Taken from the Incubyte assessment brief. Tick an item only when it is built and
 |------|-----------------|--------|---------|
 | [x] | `POST /api/auth/register` | Public | Register |
 | [x] | `POST /api/auth/login` | Public | Log in |
-| [ ] | `POST /api/events` | Admin | Add an event |
-| [ ] | `GET /api/events` | Logged in | List all upcoming events |
-| [ ] | `GET /api/events/search` | Logged in | Search by name, venue, category, date range or price range |
-| [ ] | `PUT /api/events/:id` | Admin | Update an event |
-| [ ] | `DELETE /api/events/:id` | Admin | Delete an event |
+| [x] | `POST /api/events` | Admin | Add an event |
+| [x] | `GET /api/events` | Logged in | List all upcoming events |
+| [x] | `GET /api/events/search` | Logged in | Search by name, venue, category, date range or price range |
+| [x] | `PUT /api/events/:id` | Admin | Update an event |
+| [x] | `DELETE /api/events/:id` | Admin | Delete an event |
 | [ ] | `POST /api/events/:id/book` | Logged in | Book tickets, body `{ "tickets": 2 }` |
-| [ ] | `POST /api/events/:id/add-seats` | Admin | Add seats, body `{ "seats": 50 }` |
+| [x] | `POST /api/events/:id/add-seats` | Admin | Add seats, body `{ "seats": 50 }` |
 | [ ] | `GET /api/bookings/me` | Logged in | The user's own bookings |
 | [ ] | `POST /api/bookings/:id/cancel` | Booking owner | Cancel a booking |
 
 ## Data
 
-- [ ] Event has: unique ID, event code, name, venue, category (`concert`, `conference`, `sports`, `theatre` or `other`), date and time, ticket price, seats available
+- [x] Event has: unique ID, event code, name, venue, category (`concert`, `conference`, `sports`, `theatre` or `other`), date and time, ticket price, seats available
 - [ ] Booking has: user, event, number of tickets, total price, booked-at date and time, status (`confirmed` or `cancelled`)
 
 ## Business rules
 
 ### Event code
-- [ ] Creating an event with an existing code is rejected with a clear error
-- [ ] Updating an event to an existing code is rejected with a clear error
+- [x] Creating an event with an existing code is rejected with a clear error
+- [x] Updating an event to an existing code is rejected with a clear error
 
 ### Booking
 - [ ] Ticket count is a whole number, at least 1
