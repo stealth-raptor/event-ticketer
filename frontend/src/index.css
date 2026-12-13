@@ -1,0 +1,20 @@
+@import 'tailwindcss';
+
+/* Box office: ink hall, cream ticket paper and a single vermilion accent. */
+@theme {
+  --color-ink: #15110f;
+  --color-ink-soft: #241d1a;
+  --color-paper: #f7efdd;
+  --color-accent: #ff5a1f;
+  --font-display: 'Bebas Neue', 'Arial Narrow', sans-serif;
+}
+
+body {
+  @apply bg-ink text-paper antialiased;
+}
+
+/* One visible focus ring everywhere, for keyboard users. */
+:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}

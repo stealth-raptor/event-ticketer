@@ -5,7 +5,7 @@ Scope and progress: `docs/requirements.md`.
 ## Stack
 
 - `backend/`: Node 22, TypeScript (strict, ESM), Express 5, Drizzle with node-postgres, Zod, JWT, Vitest, Supertest
-- `frontend/` (later): React, Vite, TypeScript, Tailwind
+- `frontend/`: React, Vite, TypeScript, Tailwind, React Router, TanStack Query; Vitest, Testing Library, MSW
 - DB: Neon Postgres over direct TCP. Do **not** use `neon-http`: we need interactive transactions and row locks
 - Queue (later): pg-boss on the same DB, behind a `JobQueue` interface
 
