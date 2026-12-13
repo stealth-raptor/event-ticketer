@@ -1,12 +1,10 @@
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createApp } from '../src/app.js';
-
-const fixedClock = { now: () => new Date('2026-01-01T00:00:00Z') };
+import { buildTestApp } from './support/test-app.js';
 
 // The parser runs before routing, so any path shows its behaviour.
 function postJson(body: string) {
-  return request(createApp({ clock: fixedClock }))
+  return request(buildTestApp())
     .post('/api/anything')
     .set('Content-Type', 'application/json')
     .send(body);

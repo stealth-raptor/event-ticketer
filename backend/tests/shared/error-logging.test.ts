@@ -3,10 +3,9 @@ import { DrizzleQueryError } from 'drizzle-orm';
 import express, { type Response } from 'express';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createApp } from '../../src/app.js';
+import { buildTestApp } from '../support/test-app.js';
 import { errorHandler } from '../../src/shared/errors.js';
 
-const fixedClock = { now: () => new Date('2026-01-01T00:00:00Z') };
 const email = 'ada@example.com';
 const passwordHash = '$2b$12$abcdefghijklmnopqrstuv';
 
@@ -37,7 +36,7 @@ describe('logging of unexpected errors', () => {
     vi.spyOn(express.response, 'json').mockImplementationOnce(() => {
       throw error;
     });
-    await request(createApp({ clock: fixedClock })).get('/api/health?token=query-secret');
+    await request(buildTestApp()).get('/api/health?token=query-secret');
   }
 
   it('records the request, the database error code and where it was thrown', async () => {
