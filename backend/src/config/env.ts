@@ -11,7 +11,11 @@ const databaseUrl = z
 
 const envSchema = z.object({
   DATABASE_URL: databaseUrl,
-  JWT_SECRET: z.string({ error: required }).min(32, 'must be at least 32 characters'),
+  JWT_SECRET: z
+    .string({ error: required })
+    .min(32, 'must be at least 32 characters')
+    // The value in .env.example is public.
+    .refine((secret) => !secret.startsWith('replace-with'), 'must not be the example value'),
   PORT: z.coerce
     .number({ error: portRange })
     .int(portRange)
