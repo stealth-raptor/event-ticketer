@@ -1,12 +1,27 @@
 # Event Ticket Booking System
 
+## Seat holds
+
+Reserving in the booking dialog holds the seats for 5 minutes; confirming turns
+the hold into a booking. `POST /api/events/:id/book` still books in one step.
+
+| Request | Does |
+| --- | --- |
+| `POST /api/events/:id/hold` | Holds seats (200 with the existing hold, if there is one) |
+| `GET /api/holds/me` | Lists your unfinished holds |
+| `POST /api/holds/:id/confirm` | Books at the held price |
+| `POST /api/holds/:id/release` | Gives the seats back |
+
+The database needs the new tables: `npm run db:migrate` in `backend/`.
+
 ## Known limitations
 
 Found in a review of the code and not yet fixed.
 
 **Booking and admin**
 
-- The price charged is the price at the moment of booking. If an admin changes it while the booking dialog is open, the total shown there is out of date.
+- A direct `POST /book` charges the price at the moment of booking. The dialog confirms a hold, at the price it showed when the seats were reserved.
+- Nothing limits how many events one user can hold seats for at once.
 - Add-seats and edit can succeed just after an event has started, if a booking was holding the event across the start time.
 - If an admin closes a slow-saving event form and opens another, the first save finishing closes the second form.
 - Saving an edit drops the seconds from the start time.

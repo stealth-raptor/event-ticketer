@@ -24,6 +24,20 @@ Cancel reads the booking once without a lock to find its event and owner (neithe
 ever changes), locks the event, locks the booking, then checks the status. That
 is what stops a double cancel returning seats twice.
 
+## Seat holds
+
+A hold takes seats from the event at once, so `seatsAvailable` never includes
+them: total seats = available + confirmed tickets + active holds.
+
+Confirm, release and expire all lock the **event, then the hold**, and read the
+hold's status and the clock only after both locks. Whichever gets there first
+changes the status, so the others find it finished and the seats come back once.
+Confirm compares the expiry time itself, because the expiry job may run late. A
+job that runs early queues itself again.
+
+Making a hold and deleting an event take the same event lock, so two requests
+cannot give one user two holds, and an event with held seats cannot be removed.
+
 `add-seats` needs no explicit lock: it is a single relative `UPDATE`, which waits
 for the row lock by itself.
 
