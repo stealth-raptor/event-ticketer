@@ -7,6 +7,7 @@ import { api, ApiError } from '../lib/api.js';
 import { formErrors } from '../lib/formErrors.js';
 import type { TicketedEvent } from '../lib/types.js';
 import { useNow } from '../lib/useNow.js';
+import { BookDialog } from './BookDialog.js';
 import { EventCard } from './EventCard.js';
 import { EventFilters, filterFields } from './EventFilters.js';
 
@@ -19,7 +20,10 @@ export function EventsPage() {
     placeholderData: keepPreviousData,
   });
   const events = data?.events ?? [];
-  const now = useNow(events.map((event) => event.startsAt));
+  // The event being booked, kept in case a refetch drops it from the list.
+  const [selected, setSelected] = useState<TicketedEvent | null>(null);
+  const booking = events.find((event) => event.id === selected?.id) ?? selected;
+  const now = useNow([...events, ...(booking ? [booking] : [])].map((event) => event.startsAt));
 
   // A rejected filter is shown in the form; anything else is a loading problem.
   const badFilter = error instanceof ApiError && error.status === 400 ? error : null;
@@ -41,9 +45,10 @@ export function EventsPage() {
       )}
       <div className={ticketGrid}>
         {events.map((event) => (
-          <EventCard key={event.id} event={event} now={now} onBook={() => {}} />
+          <EventCard key={event.id} event={event} now={now} onBook={() => setSelected(event)} />
         ))}
       </div>
+      {booking && <BookDialog event={booking} now={now} onClose={() => setSelected(null)} />}
     </>
   );
 }
