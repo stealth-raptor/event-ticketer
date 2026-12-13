@@ -82,3 +82,14 @@ describe('POST /api/auth/register validation', () => {
     expect(response.body.error.code).toBe('VALIDATION_ERROR');
   });
 });
+
+describe('POST /api/auth/register email normalisation', () => {
+  it('trims and lowercases the email before storing it', async () => {
+    const response = await register({ ...ada, email: '  Ada@Example.COM ' });
+
+    expect(response.status).toBe(201);
+    expect(response.body.user.email).toBe('ada@example.com');
+    const { rows } = await pool.query('select email from users');
+    expect(rows).toEqual([{ email: 'ada@example.com' }]);
+  });
+});
