@@ -5,19 +5,18 @@ People browse upcoming events, reserve seats and get a ticket; admins manage the
 events. The hard part it takes care of is that many people can ask for the last
 seats at once, and no seat may be sold twice.
 
-**Live demo:** _to be added_
+**Live demo:** <https://event-ticketer-ten.vercel.app> (the free backend may take a
+minute to wake on the first request).
 
 ## Screenshots
 
-_To be added._
-
 | Events | Booking dialog |
 | --- | --- |
-| _placeholder_ | _placeholder_ |
+| ![Upcoming events with search filters](docs/screenshots/events.png) | ![Booking dialog with two seats held](docs/screenshots/booking-dialog.png) |
 
-| My bookings and ticket | Admin |
+| Ticket | Admin |
 | --- | --- |
-| _placeholder_ | _placeholder_ |
+| ![Ticket with a QR code](docs/screenshots/ticket.png) | ![Admin event management](docs/screenshots/admin.png) |
 
 ## Features
 

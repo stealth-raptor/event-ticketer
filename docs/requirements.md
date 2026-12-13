@@ -85,14 +85,14 @@ Taken from the Incubyte assessment brief. Tick an item only when it is built and
 - [ ] Public Git repository link, or a Git bundle
 - [x] README: clear explanation of the project
 - [x] README: local setup and run steps for backend and frontend
-- [ ] README: screenshots of the final application
+- [x] README: screenshots of the final application
 - [x] README: "My AI Usage" section
   - [x] Which AI tools were used
   - [x] How they were used
   - [x] Reflection on how AI affected the workflow
 - [x] Test report showing the test suite results
 - [ ] `prompts/` folder with every AI session, exactly as exported (only credentials, personal information and local paths may be redacted)
-- [ ] Optional: live deployment (Vercel, Netlify, Heroku or AWS)
+- [x] Optional: live deployment (Vercel, Netlify, Heroku or AWS)
 - [ ] If submitting a bundle: everything committed, `git bundle create <your-full-name>.bundle --all`, then `git bundle verify`
 - [ ] Ready to discuss AI usage in the interview
 
