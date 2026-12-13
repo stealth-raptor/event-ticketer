@@ -16,5 +16,13 @@ export function createPool(connectionString: string): pg.Pool {
     console.error(`Idle database connection lost: ${error.message}`);
   });
 
+  // That listener is removed while a client is checked out, so each client needs
+  // its own. The query in progress still fails and the request gets an error.
+  pool.on('connect', (client) => {
+    client.on('error', (error) => {
+      console.error(`Database connection lost: ${error.message}`);
+    });
+  });
+
   return pool;
 }
