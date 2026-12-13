@@ -44,3 +44,17 @@ export const createEventSchema = z.object(
 );
 
 export type CreateEvent = z.infer<typeof createEventSchema>;
+
+// HTML forms send empty fields, which mean "no filter".
+const filter = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((value) => (value === '' ? undefined : value), schema.optional());
+
+const textFilter = z.string({ error: 'must be given once' }).trim();
+
+export const searchSchema = z.object({
+  name: filter(textFilter),
+  venue: filter(textFilter),
+  category: filter(createEventSchema.shape.category),
+});
+
+export type SearchEvents = z.infer<typeof searchSchema>;

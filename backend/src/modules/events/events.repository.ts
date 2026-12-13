@@ -1,4 +1,4 @@
-import { asc, gt } from 'drizzle-orm';
+import { and, asc, eq, gt, ilike } from 'drizzle-orm';
 import type { Database } from '../../db/client.js';
 import { events } from '../../db/schema.js';
 import { AppError } from '../../shared/app-error.js';
@@ -6,6 +6,16 @@ import { isUniqueViolation } from '../../shared/db-errors.js';
 
 export type EventRecord = typeof events.$inferSelect;
 export type NewEvent = typeof events.$inferInsert;
+
+export interface EventFilters {
+  startsAfter: Date;
+  name?: string | undefined;
+  venue?: string | undefined;
+  category?: EventRecord['category'] | undefined;
+}
+
+/** An ILIKE pattern for "contains", with the user's wildcards made literal. */
+const contains = (text: string) => `%${text.replace(/[\\%_]/g, '\\$&')}%`;
 
 /** Runs a write, turning a clash on the event code into a 409. */
 async function rejectTakenCode<T>(write: PromiseLike<T>): Promise<T> {
@@ -22,11 +32,20 @@ async function rejectTakenCode<T>(write: PromiseLike<T>): Promise<T> {
 /** The only place that queries the events table for event management. */
 export function createEventRepository(db: Database) {
   return {
-    async findStartingAfter(time: Date): Promise<EventRecord[]> {
+    /** Events matching every given filter, soonest first. */
+    async find({ startsAfter, name, venue, category }: EventFilters): Promise<EventRecord[]> {
       return db
         .select()
         .from(events)
-        .where(gt(events.startsAt, time))
+        .where(
+          // and() leaves out the filters that are undefined.
+          and(
+            gt(events.startsAt, startsAfter),
+            name ? ilike(events.name, contains(name)) : undefined,
+            venue ? ilike(events.venue, contains(venue)) : undefined,
+            category ? eq(events.category, category) : undefined,
+          ),
+        )
         .orderBy(asc(events.startsAt), asc(events.id));
     },
 
