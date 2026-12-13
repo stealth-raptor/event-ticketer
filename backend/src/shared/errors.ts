@@ -11,8 +11,20 @@ export const notFoundHandler: RequestHandler = (_req, res) => {
   sendError(res, 404, 'NOT_FOUND', 'Route not found');
 };
 
+// Client mistakes reported by express.json(), keyed by the error's `type`.
+const bodyErrors = new Map<unknown, [status: number, code: string, message: string]>([
+  ['entity.parse.failed', [400, 'INVALID_JSON', 'Request body is not valid JSON']],
+  ['entity.too.large', [413, 'PAYLOAD_TOO_LARGE', 'Request body is too large']],
+]);
+
 /** Last resort for thrown errors. Details stay on the server, without user data. */
 export const errorHandler: ErrorRequestHandler = (error, req, res, _next) => {
+  const bodyError = bodyErrors.get(error?.type);
+  if (bodyError) {
+    sendError(res, ...bodyError);
+    return;
+  }
+
   // req.path leaves out the query string, which may hold anything.
   console.error(`Unhandled error on ${req.method} ${req.path}`, describeError(error));
 
