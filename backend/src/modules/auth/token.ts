@@ -19,6 +19,27 @@ export function createTokenService(secret: string, clock: Clock) {
         expiresIn: ONE_DAY_SECONDS,
       });
     },
+
+    /** Returns the user in a token, or undefined if the token cannot be trusted. */
+    verify(token: string): AuthUser | undefined {
+      let claims;
+      try {
+        claims = jwt.verify(token, secret, {
+          // Pinned: the token's header must not choose how it is checked.
+          algorithms: ['HS256'],
+          clockTimestamp: nowSeconds(),
+          maxAge: ONE_DAY_SECONDS,
+        });
+      } catch (error) {
+        if (error instanceof jwt.JsonWebTokenError) return undefined;
+        throw error;
+      }
+
+      if (typeof claims === 'string' || claims.exp === undefined) return undefined;
+      const { sub, role } = claims;
+      if (!sub || (role !== 'user' && role !== 'admin')) return undefined;
+      return { id: sub, role };
+    },
   };
 }
 
