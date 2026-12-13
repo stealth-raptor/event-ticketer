@@ -18,7 +18,7 @@ export function Layout() {
           Box Office
         </NavLink>
         {session && (
-          <nav aria-label="Main" className="flex flex-wrap items-center gap-4 text-sm">
+          <nav aria-label="Main" className="flex flex-wrap items-center gap-2 text-sm sm:gap-4">
             <NavLink to="/" end className={link}>
               Events
             </NavLink>

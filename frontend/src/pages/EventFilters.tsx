@@ -1,4 +1,4 @@
-import type { FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { Field, FormError, SelectField } from '../components/Field.js';
 import { primaryButton, quietButton } from '../components/styles.js';
 import { endOfDayIso, startOfDayIso } from '../lib/dates.js';
@@ -41,19 +41,34 @@ export function EventFilters({
   errors: FormErrors<FilterField>;
   onSearch: (query: string) => void;
 }) {
+  // Small screens start with the filters folded away, so events come first.
+  const [open, setOpen] = useState(false);
+  const formId = useId();
+
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     onSearch(toQuery(new FormData(event.currentTarget)));
   }
 
   return (
-    <form
-      role="search"
+    <>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={formId}
+        className={`${quietButton} mb-4 w-full sm:hidden`}
+        onClick={() => setOpen(!open)}
+      >
+        {open ? 'Hide filters' : 'Filters'}
+      </button>
+      <form
+        id={formId}
+        role="search"
       aria-label="Events"
       noValidate
       onSubmit={onSubmit}
       onReset={() => onSearch('')}
-      className="mb-8 grid gap-4 rounded-xl bg-ink-soft p-4 sm:grid-cols-2 lg:grid-cols-4"
+      className={`${open ? 'grid' : 'hidden'} mb-8 gap-4 rounded-xl bg-ink-soft p-4 sm:grid sm:grid-cols-2 lg:grid-cols-4`}
     >
       <Field label="Name" name="name" error={errors.fields.name} />
       <Field label="Venue" name="venue" error={errors.fields.venue} />
@@ -95,5 +110,6 @@ export function EventFilters({
         <FormError message={errors.form} />
       </div>
     </form>
+    </>
   );
 }
