@@ -1,4 +1,5 @@
 import bcrypt from 'bcrypt';
+import { AppError } from '../../shared/app-error.js';
 import type { UserRecord, UserRepository } from './auth.repository.js';
 import type { TokenService } from './token.js';
 
@@ -24,6 +25,15 @@ export function createAuthService(users: UserRepository, tokens: TokenService) {
       const passwordHash = await bcrypt.hash(password, BCRYPT_COST);
       // Fields are picked one by one, so a client cannot choose its role.
       return session(await users.create({ name, email, passwordHash }));
+    },
+
+    async login({ email, password }: Credentials) {
+      const user = await users.findByEmail(email);
+      // One answer for both failures, so it does not reveal who has an account.
+      if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
+        throw new AppError(401, 'INVALID_CREDENTIALS', 'Invalid email or password');
+      }
+      return session(user);
     },
   };
 }

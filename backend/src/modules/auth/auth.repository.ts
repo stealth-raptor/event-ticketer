@@ -1,3 +1,4 @@
+import { eq } from 'drizzle-orm';
 import type { Database } from '../../db/client.js';
 import { users } from '../../db/schema.js';
 import { AppError } from '../../shared/app-error.js';
@@ -9,6 +10,11 @@ export type NewUser = Pick<UserRecord, 'name' | 'email' | 'passwordHash'>;
 /** The only place that queries the users table for auth. */
 export function createUserRepository(db: Database) {
   return {
+    async findByEmail(email: string): Promise<UserRecord | undefined> {
+      const [user] = await db.select().from(users).where(eq(users.email, email));
+      return user;
+    },
+
     async create(user: NewUser): Promise<UserRecord> {
       // No "does it exist?" query first: only the constraint is safe when two
       // requests race.

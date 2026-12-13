@@ -7,10 +7,14 @@ const MAX_PASSWORD_BYTES = 72;
 const bodyRequired = 'A JSON body is required';
 const emailMessage = 'must be a valid email address';
 
-export const password = z
+const passwordText = z
   .string({ error: 'is required' })
-  .min(MIN_PASSWORD_LENGTH, `must be at least ${MIN_PASSWORD_LENGTH} characters`)
   .refine((value) => Buffer.byteLength(value) <= MAX_PASSWORD_BYTES, 'is too long');
+
+export const password = passwordText.min(
+  MIN_PASSWORD_LENGTH,
+  `must be at least ${MIN_PASSWORD_LENGTH} characters`,
+);
 
 // Normalised first, then checked, so that one address is always one account.
 export const email = z
@@ -28,3 +32,6 @@ export const registerSchema = z.object(
   },
   { error: bodyRequired },
 );
+
+// No minimum length here: a wrong password is a 401, whatever its length.
+export const loginSchema = z.object({ email, password: passwordText }, { error: bodyRequired });
