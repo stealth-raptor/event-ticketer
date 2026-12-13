@@ -6,9 +6,9 @@ const ticketsMessage = 'must be a whole number of at least 1';
 export const bookSchema = z.object(
   {
     tickets: z
-      .number({ error: `tickets ${ticketsMessage}` })
-      .min(1, `tickets ${ticketsMessage}`)
-      .refine(Number.isInteger, `tickets ${ticketsMessage}`),
+      .number({ error: ticketsMessage })
+      .min(1, ticketsMessage)
+      .refine(Number.isInteger, ticketsMessage),
   },
   { error: 'A JSON body is required' },
 );
