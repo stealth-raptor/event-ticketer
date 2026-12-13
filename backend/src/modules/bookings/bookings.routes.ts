@@ -6,7 +6,7 @@ import type { TokenService } from '../auth/token.js';
 import { parseEventId } from '../events/events.params.js';
 import { bookSchema } from './bookings.schemas.js';
 import { bookingNotFound, type BookingService } from './bookings.service.js';
-import type { HoldService } from './holds.service.js';
+import { holdNotFound, type HoldService } from './holds.service.js';
 
 /** Mounted at /api, so authentication is per route and unknown paths stay 404. */
 export function createBookingRouter(
@@ -29,6 +29,22 @@ export function createBookingRouter(
     const { tickets } = validate(bookSchema, req.body);
     const hold = await holds.create(req.user!.id, eventId, tickets);
     res.status(201).json({ hold });
+  });
+
+  const parseHoldId = (value: unknown) => {
+    const id = z.uuid().safeParse(value);
+    if (!id.success) throw holdNotFound();
+    return id.data;
+  };
+
+  router.post('/holds/:id/confirm', signedIn, async (req, res) => {
+    const booking = await holds.confirm(req.user!.id, parseHoldId(req.params.id));
+    res.status(201).json({ booking });
+  });
+
+  router.post('/holds/:id/release', signedIn, async (req, res) => {
+    await holds.release(req.user!.id, parseHoldId(req.params.id));
+    res.status(204).end();
   });
 
   router.get('/bookings/me', signedIn, async (req, res) => {

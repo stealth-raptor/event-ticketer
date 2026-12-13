@@ -56,6 +56,22 @@ function bookingQueries(tx: Transaction, jobs: JobQueue) {
       return created!;
     },
 
+    /** Unlocked. Only the owner and event of a hold never change. */
+    async findHold(id: string): Promise<HoldRecord | undefined> {
+      const [hold] = await tx.select().from(seatHolds).where(eq(seatHolds.id, id));
+      return hold;
+    },
+
+    /** Lock the event first, always. */
+    async lockHold(id: string): Promise<HoldRecord> {
+      const [hold] = await tx.select().from(seatHolds).where(eq(seatHolds.id, id)).for('update');
+      return hold!;
+    },
+
+    async setHoldStatus(id: string, status: HoldRecord['status']): Promise<void> {
+      await tx.update(seatHolds).set({ status }).where(eq(seatHolds.id, id));
+    },
+
     enqueueExpiry: (holdId: string, delaySeconds: number) =>
       jobs.enqueueExpiry(tx, holdId, delaySeconds),
 
