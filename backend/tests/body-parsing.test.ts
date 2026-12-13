@@ -37,4 +37,17 @@ describe('JSON request bodies', () => {
 
     expect(console.error).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ['an unsupported charset', { 'Content-Type': 'application/json; charset=latin1' }],
+    ['an unsupported content encoding', { 'Content-Encoding': 'compress' }],
+  ])('answers %s with 415', async (_label, headers) => {
+    const response = await postJson('{}').set(headers);
+
+    expect(response.status).toBe(415);
+    expect(response.body).toEqual({
+      error: { code: 'UNSUPPORTED_MEDIA_TYPE', message: 'Unsupported charset or encoding' },
+    });
+    expect(console.error).not.toHaveBeenCalled();
+  });
 });
