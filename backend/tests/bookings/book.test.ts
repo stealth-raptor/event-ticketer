@@ -74,7 +74,8 @@ describe('POST /api/events/:id/book', () => {
 
       expect(response.status).toBe(400);
       expect(response.body.error.code).toBe('VALIDATION_ERROR');
-      expect(response.body.error.message).toContain('tickets');
+      // The field is named exactly once: forms show this text beside the input.
+      expect(response.body.error.message).toBe('tickets must be a whole number of at least 1');
       expect(await seatsLeft(id)).toBe(100);
       expect(await storedBookings()).toEqual([]);
     },
