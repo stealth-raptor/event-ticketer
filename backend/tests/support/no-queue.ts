@@ -5,5 +5,7 @@ export const noQueue: JobQueue = {
   start: async () => {},
   enqueue: async () => {},
   work: async () => {},
+  enqueueExpiry: async () => {},
+  workExpiry: async () => {},
   stop: async () => {},
 };
