@@ -9,3 +9,22 @@ export interface Session {
   token: string;
   user: User;
 }
+
+export const categories = ['concert', 'conference', 'sports', 'theatre', 'other'] as const;
+
+export type Category = (typeof categories)[number];
+
+export interface EventSummary {
+  id: string;
+  eventCode: string;
+  name: string;
+  venue: string;
+  category: Category;
+  startsAt: string;
+}
+
+export interface TicketedEvent extends EventSummary {
+  price: number;
+  totalSeats: number;
+  seatsAvailable: number;
+}
