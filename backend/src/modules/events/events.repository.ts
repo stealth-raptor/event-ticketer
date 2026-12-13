@@ -2,7 +2,7 @@ import { and, asc, eq, gt, gte, ilike, lte, sql } from 'drizzle-orm';
 import type { Database } from '../../db/client.js';
 import { events } from '../../db/schema.js';
 import { AppError } from '../../shared/app-error.js';
-import { isUniqueViolation } from '../../shared/db-errors.js';
+import { isForeignKeyViolation, isUniqueViolation } from '../../shared/db-errors.js';
 import { MAX_TOTAL_SEATS } from './events.limits.js';
 
 export type EventRecord = typeof events.$inferSelect;
@@ -61,6 +61,27 @@ export function createEventRepository(db: Database) {
         )
         .returning();
       return updated;
+    },
+
+    /** Returns false if there was no such event. */
+    async delete(id: string): Promise<boolean> {
+      // The foreign key, not an earlier query, decides: a booking could be made
+      // between a check and the delete.
+      try {
+        const deleted = await db.delete(events).where(eq(events.id, id)).returning({
+          id: events.id,
+        });
+        return deleted.length > 0;
+      } catch (error) {
+        if (isForeignKeyViolation(error, 'bookings_event_id_events_id_fk')) {
+          throw new AppError(
+            409,
+            'EVENT_HAS_BOOKINGS',
+            'This event has bookings and cannot be deleted',
+          );
+        }
+        throw error;
+      }
     },
 
     async findById(id: string): Promise<EventRecord | undefined> {

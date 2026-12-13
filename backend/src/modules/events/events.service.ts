@@ -36,6 +36,10 @@ export function createEventService(events: EventRepository, clock: Clock) {
   }
 
   return {
+    async delete(id: string) {
+      if (!(await events.delete(id))) throw eventNotFound();
+    },
+
     async addSeats(id: string, seats: number) {
       const updated = await events.addSeats(id, seats, clock.now());
       if (updated) return toPublicEvent(updated);

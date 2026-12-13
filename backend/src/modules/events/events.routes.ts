@@ -47,5 +47,10 @@ export function createEventRouter(events: EventService, tokens: TokenService): R
     res.json({ event: await events.addSeats(id, seats) });
   });
 
+  router.delete('/:id', requireAdmin, async (req, res) => {
+    await events.delete(eventId(req.params.id));
+    res.status(204).end();
+  });
+
   return router;
 }
