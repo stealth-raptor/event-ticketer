@@ -2,7 +2,7 @@ import express from 'express';
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
-import { authenticate } from '../../src/modules/auth/auth.middleware.js';
+import { authenticate, requireAdmin } from '../../src/modules/auth/auth.middleware.js';
 import { createTokenService } from '../../src/modules/auth/token.js';
 import { errorHandler } from '../../src/shared/errors.js';
 import { fixedClock, now, testSecret } from '../support/test-app.js';
@@ -16,6 +16,13 @@ const oneDay = 24 * 60 * 60;
 const app = express();
 app.get('/protected', authenticate(tokens), (req, res) => {
   res.json(req.user);
+});
+app.get('/admin', authenticate(tokens), requireAdmin, (_req, res) => {
+  res.json({ ok: true });
+});
+// Misconfigured on purpose: the role check must fail closed on its own.
+app.get('/admin-without-authenticate', requireAdmin, (_req, res) => {
+  res.json({ ok: true });
 });
 app.use(errorHandler);
 
@@ -74,4 +81,32 @@ describe('authenticate', () => {
       error: { code: 'UNAUTHENTICATED', message: 'Authentication required' },
     });
   });
+});
+
+describe('requireAdmin', () => {
+  const as = (role: 'user' | 'admin') => `Bearer ${tokens.sign({ id: user.id, role })}`;
+
+  it('lets an admin through', async () => {
+    const response = await request(app).get('/admin').set('Authorization', as('admin'));
+
+    expect(response.status).toBe(200);
+  });
+
+  it('answers 403 for a user who is not an admin', async () => {
+    const response = await request(app).get('/admin').set('Authorization', as('user'));
+
+    expect(response.status).toBe(403);
+    expect(response.body).toEqual({
+      error: { code: 'FORBIDDEN', message: 'Admin access required' },
+    });
+  });
+
+  it.each(['/admin', '/admin-without-authenticate'])(
+    'answers 401 on %s without a token',
+    async (path) => {
+      const response = await request(app).get(path);
+
+      expect(response.status).toBe(401);
+    },
+  );
 });
