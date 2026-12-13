@@ -32,4 +32,19 @@ describe('resolveTestDatabaseUrl', () => {
       resolveTestDatabaseUrl({ DATABASE_URL: dev, TEST_DATABASE_URL: dev }),
     ).not.toThrow(/hunter2/);
   });
+
+  // Node's "Invalid URL" error carries its input, which the test runner would print.
+  it.each(['DATABASE_URL', 'TEST_DATABASE_URL'])('names %s if it is not a URL', (name) => {
+    const env = { DATABASE_URL: dev, TEST_DATABASE_URL: test, [name]: 'hunter2 is not a url' };
+
+    let thrown: unknown;
+    try {
+      resolveTestDatabaseUrl(env);
+    } catch (error) {
+      thrown = error;
+    }
+
+    expect(thrown).toEqual(new Error(`${name} is not a valid connection string`));
+    expect(JSON.stringify(Object.entries(thrown as object))).not.toContain('hunter2');
+  });
 });
