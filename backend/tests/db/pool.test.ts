@@ -1,3 +1,4 @@
+import { EventEmitter } from 'node:events';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createPool } from '../../src/db/pool.js';
 
@@ -26,5 +27,16 @@ describe('createPool', () => {
     expect(log.mock.calls).toEqual([
       ['Idle database connection lost: Connection terminated unexpectedly'],
     ]);
+  });
+
+  it('survives losing a connection that a transaction is using', () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const pool = createPool(url);
+    const client = new EventEmitter();
+    // The pool drops its own listener while a client is checked out.
+    pool.emit('connect', client);
+
+    expect(() => client.emit('error', new Error('Connection terminated'))).not.toThrow();
+    expect(log.mock.calls).toEqual([['Database connection lost: Connection terminated']]);
   });
 });
