@@ -1,6 +1,10 @@
 import { z } from 'zod';
+import { isStorableText, unstorableText } from '../../shared/text.js';
 
 const MIN_PASSWORD_LENGTH = 8;
+// The longest address that mail servers accept.
+const MAX_EMAIL_LENGTH = 254;
+const MAX_NAME_LENGTH = 200;
 // bcrypt ignores everything past this, so longer passwords are refused.
 const MAX_PASSWORD_BYTES = 72;
 
@@ -21,12 +25,17 @@ export const email = z
   .string({ error: emailMessage })
   .trim()
   .toLowerCase()
-  .pipe(z.email({ error: emailMessage }));
+  .pipe(z.email({ error: emailMessage }).max(MAX_EMAIL_LENGTH, emailMessage));
 
 // Unknown keys, such as "role", are stripped.
 export const registerSchema = z.object(
   {
-    name: z.string({ error: 'is required' }).trim().min(1, 'is required'),
+    name: z
+      .string({ error: 'is required' })
+      .trim()
+      .min(1, 'is required')
+      .max(MAX_NAME_LENGTH, 'is too long')
+      .refine(isStorableText, unstorableText),
     email,
     password,
   },

@@ -35,6 +35,12 @@ export const errorHandler: ErrorRequestHandler = (error, req, res, _next) => {
     return;
   }
 
+  // Other client mistakes that Express reports, such as a malformed path.
+  if (error?.status >= 400 && error.status < 500) {
+    sendError(res, error.status, 'BAD_REQUEST', 'The request could not be read');
+    return;
+  }
+
   // req.path leaves out the query string, which may hold anything.
   console.error(`Unhandled error on ${req.method} ${req.path}`, describeError(error));
 

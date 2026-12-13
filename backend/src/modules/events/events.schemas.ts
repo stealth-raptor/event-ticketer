@@ -1,10 +1,16 @@
 import { z } from 'zod';
 import { eventCategory } from '../../db/schema.js';
+import { isStorableText, unstorableText } from '../../shared/text.js';
 import { MAX_PRICE_CENTS, MAX_TOTAL_SEATS } from './events.limits.js';
 
 const bodyRequired = 'A JSON body is required';
 
-const text = z.string({ error: 'is required' }).trim().min(1, 'is required').max(200, 'is too long');
+const text = z
+  .string({ error: 'is required' })
+  .trim()
+  .min(1, 'is required')
+  .max(200, 'is too long')
+  .refine(isStorableText, unstorableText);
 
 // The tolerance absorbs binary rounding: 19.99 * 100 is 1998.9999999999998.
 const hasTwoDecimalsAtMost = (value: number) =>
@@ -26,7 +32,12 @@ const seatCount = z
 
 const instant = z.iso
   .datetime({ offset: true, error: 'must be an ISO 8601 date and time with a time zone' })
-  .transform((value) => new Date(value));
+  .transform((value) => new Date(value))
+  // A time zone offset can push the UTC year past what the database accepts.
+  .refine((date) => {
+    const year = date.getUTCFullYear();
+    return year >= 1 && year <= 9999;
+  }, 'must be in the years 1 to 9999');
 
 export const createEventSchema = z.object(
   {
@@ -64,7 +75,10 @@ export const addSeatsSchema = z.object({ seats: seatCount }, { error: bodyRequir
 const filter = <T extends z.ZodType>(schema: T) =>
   z.preprocess((value) => (value === '' ? undefined : value), schema.optional());
 
-const textFilter = z.string({ error: 'must be given once' }).trim();
+const textFilter = z
+  .string({ error: 'must be given once' })
+  .trim()
+  .refine(isStorableText, unstorableText);
 
 // Query strings are text, so digits are matched before converting.
 const priceFilter = z
