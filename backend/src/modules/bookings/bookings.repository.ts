@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { desc, eq } from 'drizzle-orm';
 import type { Database } from '../../db/client.js';
 import { bookings, events } from '../../db/schema.js';
 
@@ -36,6 +36,16 @@ export type BookingQueries = ReturnType<typeof bookingQueries>;
 
 export function createBookingRepository(db: Database) {
   return {
+    /** A user's bookings with their events, newest first. */
+    findByUser(userId: string) {
+      return db
+        .select({ booking: bookings, event: events })
+        .from(bookings)
+        .innerJoin(events, eq(bookings.eventId, events.id))
+        .where(eq(bookings.userId, userId))
+        .orderBy(desc(bookings.bookedAt), desc(bookings.id));
+    },
+
     /** Runs `work` in one transaction, rolled back if it throws. */
     transaction<T>(work: (queries: BookingQueries) => Promise<T>): Promise<T> {
       return db.transaction((tx) => work(bookingQueries(tx)));

@@ -16,6 +16,17 @@ const toPublicBooking = (booking: BookingRecord) => ({
 
 export function createBookingService(bookings: BookingRepository, clock: Clock) {
   return {
+    async listForUser(userId: string) {
+      const rows = await bookings.findByUser(userId);
+      return rows.map(({ booking, event }) => {
+        const { id, eventCode, name, venue, category, startsAt } = event;
+        return {
+          ...toPublicBooking(booking),
+          event: { id, eventCode, name, venue, category, startsAt },
+        };
+      });
+    },
+
     async book(userId: string, eventId: string, tickets: number) {
       return bookings.transaction(async (queries) => {
         // Lock first. The seats and the clock are only meaningful after it: the

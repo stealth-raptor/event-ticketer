@@ -18,5 +18,9 @@ export function createBookingRouter(bookings: BookingService, tokens: TokenServi
     res.status(201).json({ booking });
   });
 
+  router.get('/bookings/me', signedIn, async (req, res) => {
+    res.json({ bookings: await bookings.listForUser(req.user!.id) });
+  });
+
   return router;
 }
