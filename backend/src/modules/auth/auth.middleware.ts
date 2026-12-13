@@ -22,3 +22,10 @@ export function authenticate(tokens: TokenService): RequestHandler {
     next();
   };
 }
+
+/** Use after authenticate(). */
+export const requireAdmin: RequestHandler = (req, _res, next) => {
+  if (!req.user) throw unauthenticated();
+  if (req.user.role !== 'admin') throw new AppError(403, 'FORBIDDEN', 'Admin access required');
+  next();
+};
