@@ -1,10 +1,11 @@
 import { Router } from 'express';
+import { z } from 'zod';
 import { validate } from '../../shared/validate.js';
 import { authenticate } from '../auth/auth.middleware.js';
 import type { TokenService } from '../auth/token.js';
 import { parseEventId } from '../events/events.params.js';
 import { bookSchema } from './bookings.schemas.js';
-import type { BookingService } from './bookings.service.js';
+import { bookingNotFound, type BookingService } from './bookings.service.js';
 
 /** Mounted at /api, so authentication is per route and unknown paths stay 404. */
 export function createBookingRouter(bookings: BookingService, tokens: TokenService): Router {
@@ -20,6 +21,12 @@ export function createBookingRouter(bookings: BookingService, tokens: TokenServi
 
   router.get('/bookings/me', signedIn, async (req, res) => {
     res.json({ bookings: await bookings.listForUser(req.user!.id) });
+  });
+
+  router.post('/bookings/:id/cancel', signedIn, async (req, res) => {
+    const id = z.uuid().safeParse(req.params.id);
+    if (!id.success) throw bookingNotFound();
+    res.json({ booking: await bookings.cancel(req.user!.id, id.data) });
   });
 
   return router;

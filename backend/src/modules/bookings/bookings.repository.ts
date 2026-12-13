@@ -18,6 +18,27 @@ function bookingQueries(tx: Transaction) {
       return event;
     },
 
+    /** Unlocked. Only the owner and event of a booking never change. */
+    async findBooking(id: string): Promise<BookingRecord | undefined> {
+      const [booking] = await tx.select().from(bookings).where(eq(bookings.id, id));
+      return booking;
+    },
+
+    /** Lock the event first, always, so that two transactions cannot deadlock. */
+    async lockBooking(id: string): Promise<BookingRecord> {
+      const [booking] = await tx.select().from(bookings).where(eq(bookings.id, id)).for('update');
+      return booking!;
+    },
+
+    async markCancelled(id: string, now: Date): Promise<BookingRecord> {
+      const [cancelled] = await tx
+        .update(bookings)
+        .set({ status: 'cancelled', cancelledAt: now })
+        .where(eq(bookings.id, id))
+        .returning();
+      return cancelled!;
+    },
+
     async setSeatsAvailable(eventId: string, seatsAvailable: number, now: Date): Promise<void> {
       await tx
         .update(events)
