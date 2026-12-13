@@ -12,10 +12,14 @@ export const notFoundHandler: RequestHandler = (_req, res) => {
   sendError(res, 404, 'NOT_FOUND', 'Route not found');
 };
 
+const unsupported = [415, 'UNSUPPORTED_MEDIA_TYPE', 'Unsupported charset or encoding'] as const;
+
 // Client mistakes reported by express.json(), keyed by the error's `type`.
-const bodyErrors = new Map<unknown, [status: number, code: string, message: string]>([
+const bodyErrors = new Map<unknown, readonly [status: number, code: string, message: string]>([
   ['entity.parse.failed', [400, 'INVALID_JSON', 'Request body is not valid JSON']],
   ['entity.too.large', [413, 'PAYLOAD_TOO_LARGE', 'Request body is too large']],
+  ['charset.unsupported', unsupported],
+  ['encoding.unsupported', unsupported],
 ]);
 
 /** Last resort for thrown errors. Details stay on the server, without user data. */
