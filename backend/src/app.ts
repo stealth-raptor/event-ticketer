@@ -21,7 +21,7 @@ export function createApp({ clock, db, jwtSecret }: AppDependencies): Express {
   const app = express();
   const tokens = createTokenService(jwtSecret, clock);
   const auth = createAuthService(createUserRepository(db), tokens);
-  const events = createEventService(createEventRepository(db));
+  const events = createEventService(createEventRepository(db), clock);
 
   app.use(express.json());
 

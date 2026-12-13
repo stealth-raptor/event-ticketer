@@ -1,3 +1,5 @@
+import type { Clock } from '../../shared/clock.js';
+import { AppError } from '../../shared/app-error.js';
 import type { EventRecord, EventRepository } from './events.repository.js';
 import type { CreateEvent } from './events.schemas.js';
 
@@ -9,9 +11,17 @@ const toPublicEvent = ({ priceCents, createdAt: _c, updatedAt: _u, ...event }: E
   price: priceCents / 100,
 });
 
-export function createEventService(events: EventRepository) {
+export function createEventService(events: EventRepository, clock: Clock) {
+  // An event has started once its start time is reached.
+  function requireFuture(startsAt: Date) {
+    if (startsAt <= clock.now()) {
+      throw new AppError(400, 'VALIDATION_ERROR', 'startsAt must be in the future');
+    }
+  }
+
   return {
     async create({ price, ...details }: CreateEvent) {
+      requireFuture(details.startsAt);
       const created = await events.create({
         ...details,
         priceCents: toCents(price),

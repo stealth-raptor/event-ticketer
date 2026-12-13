@@ -1,14 +1,46 @@
 import { z } from 'zod';
 import { eventCategory } from '../../db/schema.js';
+import { MAX_PRICE_CENTS, MAX_TOTAL_SEATS } from './events.limits.js';
 
-export const createEventSchema = z.object({
-  eventCode: z.string().trim().toUpperCase(),
-  name: z.string(),
-  venue: z.string(),
-  category: z.enum(eventCategory.enumValues),
-  startsAt: z.iso.datetime({ offset: true }).transform((value) => new Date(value)),
-  price: z.number(),
-  totalSeats: z.number(),
-});
+const bodyRequired = 'A JSON body is required';
+
+const text = z.string({ error: 'is required' }).trim().min(1, 'is required').max(200, 'is too long');
+
+// The tolerance absorbs binary rounding: 19.99 * 100 is 1998.9999999999998.
+const hasTwoDecimalsAtMost = (value: number) =>
+  Math.abs(value * 100 - Math.round(value * 100)) < 1e-6;
+
+const priceMessage = `must be a number from 0 to ${MAX_PRICE_CENTS / 100}`;
+const price = z
+  .number({ error: priceMessage })
+  .min(0, priceMessage)
+  .max(MAX_PRICE_CENTS / 100, priceMessage)
+  .refine(hasTwoDecimalsAtMost, 'must have at most 2 decimal places');
+
+const seatsMessage = `must be a whole number from 1 to ${MAX_TOTAL_SEATS}`;
+const seatCount = z
+  .number({ error: seatsMessage })
+  .int(seatsMessage)
+  .min(1, seatsMessage)
+  .max(MAX_TOTAL_SEATS, seatsMessage);
+
+const instant = z.iso
+  .datetime({ offset: true, error: 'must be an ISO 8601 date and time with a time zone' })
+  .transform((value) => new Date(value));
+
+export const createEventSchema = z.object(
+  {
+    eventCode: text.toUpperCase(),
+    name: text,
+    venue: text,
+    category: z.enum(eventCategory.enumValues, {
+      error: `must be one of ${eventCategory.enumValues.join(', ')}`,
+    }),
+    startsAt: instant,
+    price,
+    totalSeats: seatCount,
+  },
+  { error: bodyRequired },
+);
 
 export type CreateEvent = z.infer<typeof createEventSchema>;
